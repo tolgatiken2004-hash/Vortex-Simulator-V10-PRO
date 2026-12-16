@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vortex Simulator V10 — RHVT Tasarım &amp; Deney Stüdyosu</title>
+    <script type="text/javascript" src="https://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=2VB9RFlslxU5naLmihgJ0p3GRDYmLSwl-RYm_SBlDapYELeNAdrnu6CuAMthz6VyOwEOram4fOjRug79hFIShVdjukQ4EeDH_5tgOAuu1t7Dshplwvz2ZJKKjqZebwo9_5TLOgfnQFedXMrZvorhOtkVhX4vDl1Dd_HSFKGKFr479vEicxF4LMFQ6AmY93o6fhzumptQuPFJxs2H7_OI5_U_UttDMfRGLtBTf9QDB_8w8SJvs4uwaJgyVj_o5ehn1glHrC_8tY5gfv5tN6Mk7vw2x4fASUymEJL1-_l63N3Nr3MbAktgwRDWUUJAFlHp-cT4mkZcK1bf4ro593gpIQ" charset="UTF-8"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #08080c;
+            --bg-panel: #14141a;
+            --bg-card: #1a1a24;
+            --border-subtle: #252532;
+            --cyan: #00e5ff;
+            --pink: #ff3366;
+            --green: #4ade80;
+            --amber: #fbbf24;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            height: 100vh; width: 100vw;
+        }
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 28% 41% 31%;
+            height: 100%; width: 100%;
+            gap: 10px; padding: 10px;
+        }
+        .panel {
+            background-color: var(--bg-panel);
+            border-radius: 10px;
+            padding: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            display: flex; flex-direction: column;
+            border: 1px solid var(--border-subtle);
+            overflow: hidden;
+        }
+        .panel-header {
+            font-size: 0.96rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 1.2px;
+            margin-bottom: 10px; padding-bottom: 7px;
+            border-bottom: 2px solid #2a2a38;
+            flex-shrink: 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-badge {
+            font-size: 0.64rem; font-weight: 700;
+            padding: 2px 8px; border-radius: 99px;
+            background: rgba(0, 229, 255, 0.12);
+            color: var(--cyan); border: 1px solid rgba(0, 229, 255, 0.35);
+            letter-spacing: 0.5px;
+        }
+        .left-panel { overflow-y: auto; padding-right: 6px; }
+        .left-panel::-webkit-scrollbar { width: 5px; }
+        .left-panel::-webkit-scrollbar-track { background: #101016; }
+        .left-panel::-webkit-scrollbar-thumb { background: #2d2d3d; border-radius: 3px; }
+        .left-panel .panel-header { color: var(--cyan); border-bottom-color: var(--cyan); }
+        .center-panel .panel-header { color: #cbd5e1; }
+        .right-panel .panel-header { color: var(--pink); border-bottom-color: var(--pink); }
+
+        /* 3'LÜ HIZLI HALKA SEÇİCİ (8 / 10 / 12 mm²) */
+        .quick-presets {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 6px; margin-bottom: 10px; flex-shrink: 0;
+        }
+        .q-btn {
+            background: #1a1a25; border: 1px solid #2e2e40; color: #cbd5e1;
+            padding: 7px 4px; border-radius: 7px; cursor: pointer;
+            font-size: 0.74rem; font-weight: 700; text-align: center;
+            transition: all 0.2s ease; line-height: 1.28;
+        }
+        .q-btn:hover { background: #242436; border-color: var(--cyan); color: #fff; }
+        .q-btn.active {
+            background: rgba(0, 229, 255, 0.14);
+            border-color: var(--cyan); color: var(--cyan);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+        }
+        .q-btn small {
+            display: block; font-size: 0.61rem; opacity: 0.8;
+            font-family: monospace; font-weight: 500; margin-top: 2px;
+        }
+
+        /* BÖLÜM BAŞLIKLARI (AÇILIR / KAPANIR AKORDEON) */
+        .sec-title {
+            font-size: 0.69rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.9px; color: #7dd3fc;
+            margin: 8px 0 6px 0; padding: 5px 8px;
+            background: rgba(56, 189, 248, 0.08);
+            border-left: 3px solid #38bdf8;
+            border-radius: 4px; flex-shrink: 0;
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: pointer; user-select: none;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+        }
+        .sec-title:hover {
+            background: rgba(56, 189, 248, 0.16);
+            color: #bae6fd;
+        }
+        .sec-title .sec-arrow {
+            font-size: 0.78rem; color: #38bdf8; line-height: 1;
+            transition: transform 0.22s ease;
+            display: inline-block;
+        }
+        .sec-title.collapsed {
+            margin-bottom: 4px;
+            background: rgba(30, 41, 59, 0.55);
+            border-left-color: #64748b;
+            color: #94a3b8;
+        }
+        .sec-title.collapsed .sec-arrow {
+            transform: rotate(-90deg);
+            color: #64748b;
+        }
+        .sec-body {
+            display: flex; flex-direction: column;
+            flex-shrink: 0;
+        }
+        .sec-body.collapsed {
+            display: none;
+        }
+        #cad-valve { cursor: ew-resize; touch-action: none; }
+
+        /* KONTROL ELEMANLARI */
+        .control-group {
+            margin-bottom: 8px; padding: 4px 5px;
+            border-radius: 5px;
+            border-bottom: 1px dashed rgba(42, 42, 58, 0.55);
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        .control-group:hover { background-color: rgba(0, 229, 255, 0.04); }
+        .control-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 4px; font-weight: 500; font-size: 0.77rem; gap: 4px;
+        }
+        .value-display {
+            background: #00e5ff14; color: var(--cyan);
+            padding: 1px 6px; border-radius: 4px;
+            font-family: monospace; font-size: 0.76rem;
+            border: 1px solid #00e5ff40; white-space: nowrap;
+        }
+        .tank-val-wrap {
+            display: flex; align-items: center; gap: 5px;
+        }
+        .tank-num-input {
+            width: 54px; background: #00e5ff14; color: var(--cyan);
+            border: 1px solid #00e5ff40; border-radius: 4px;
+            padding: 1px 4px; font-family: monospace; font-size: 0.76rem;
+            text-align: right; outline: none;
+        }
+        .tank-num-input:focus { border-color: var(--cyan); background: #00e5ff24; }
+        .tank-num-input:disabled { opacity: 0.4; cursor: not-allowed; }
+        .inline-chk {
+            display: inline-flex; align-items: center; gap: 3px;
+            font-size: 0.68rem; color: var(--green); cursor: pointer;
+            user-select: none; margin-left: 4px;
+        }
+        .inline-chk input { accent-color: var(--green); cursor: pointer; margin: 0; }
+        .insul-toggle {
+            display: inline-flex; align-items: center; gap: 6px;
+            cursor: pointer; user-select: none; color: var(--text-main);
+            font-weight: 600; font-size: 0.77rem;
+        }
+        .insul-toggle input {
+            accent-color: var(--amber); cursor: pointer;
+            width: 14px; height: 14px; margin: 0;
+        }
+        .sub-note { font-size: 0.67rem; color: var(--amber); font-family: monospace; }
+
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+        .mini-select-wrap label {
+            display: block; font-size: 0.67rem; color: var(--text-muted); margin-bottom: 2px;
+        }
+
+        /* OPTİMUM İŞARETÇİLERİ */
+        .slider-wrapper { position: relative; width: 100%; margin-top: 5px; padding-bottom: 2px; }
+        .optimum-dot {
+            position: absolute; top: -3px; width: 9px; height: 9px;
+            background-color: var(--amber); border-radius: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px 2px rgba(251, 191, 36, 0.85);
+            pointer-events: none; z-index: 20; transition: left 0.25s ease;
+        }
+        input[type=range] {
+            -webkit-appearance: none; width: 100%; background: transparent;
+            position: relative; z-index: 10; margin: 0; display: block;
+        }
+        input[type=range]:focus { outline: none; }
+        input[type=range]:disabled { opacity: 0.35; cursor: not-allowed; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #2c2c3a; border-radius: 2px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            border: 2px solid var(--cyan); height: 13px; width: 13px;
+            border-radius: 50%; background: #14141a; cursor: pointer;
+            -webkit-appearance: none; margin-top: -4.5px;
+            box-shadow: 0 0 6px rgba(0, 229, 255, 0.6);
+        }
+        input[type=range]#slider-mu::-webkit-slider-thumb {
+            border-color: var(--mu-thumb-color, #00e5ff);
+            box-shadow: 0 0 6px var(--mu-thumb-color, #00e5ff);
+        }
+        select.styled-select {
+            width: 100%; padding: 4px 6px;
+            background: #1a1a24; color: var(--cyan);
+            border: 1px solid #2e2e3e; border-radius: 5px;
+            font-family: 'Segoe UI'; outline: none; cursor: pointer;
+            font-size: 0.75rem;
+        }
+        select.styled-select optgroup { background: #101016; color: #94a3b8; font-weight: 700; }
+        select.styled-select option { background: #1a1a24; color: #e2e8f0; }
+
+        /* OTOMATİK A1/A VE NOZUL ÖZET KUTUSU */
+        .ratio-card {
+            background: #0f1017;
+            border: 1px solid #2a2c3d;
+            border-left: 3px solid var(--cyan);
+            border-radius: 6px;
+            padding: 7px 8px;
+            margin: 4px 0 8px 0;
+            flex-shrink: 0;
+        }
+        .ratio-top {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 5px; padding-bottom: 4px;
+            border-bottom: 1px solid #222434;
+        }
+        .ratio-main-val {
+            font-family: monospace; font-size: 0.86rem; font-weight: 800; color: var(--cyan);
+        }
+        .ratio-pill {
+            font-size: 0.63rem; font-weight: 700; padding: 2px 6px;
+            border-radius: 4px; font-family: monospace;
+        }
+        .pill-ok { background: rgba(74,222,128,0.14); color: var(--green); border: 1px solid rgba(74,222,128,0.4); }
+        .pill-warn { background: rgba(251,191,36,0.14); color: var(--amber); border: 1px solid rgba(251,191,36,0.4); }
+        .pill-bad { background: rgba(248,113,113,0.16); color: #f87171; border: 1px solid rgba(248,113,113,0.45); }
+        .ratio-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px;
+            font-family: monospace; font-size: 0.69rem; color: var(--text-muted);
+        }
+        .ratio-grid strong { color: #e2e8f0; }
+
+        /* MALZEME BİLGİ KUTUSU (KOMPAKT & AÇILIR DETAY) */
+        .mat-status {
+            margin-top: 5px; padding: 4px 6px; border-radius: 4px;
+            font-size: 0.67rem; font-weight: 600; text-align: center;
+        }
+        .status-ok { background: rgba(74, 222, 128, 0.1); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.3); }
+        .status-warn { background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.4); }
+
+        details.mat-details {
+            margin-top: 5px; background: #101016;
+            border: 1px solid #262635; border-radius: 5px;
+            padding: 4px 7px; font-size: 0.69rem; color: #cbd5e1;
+        }
+        details.mat-details summary {
+            cursor: pointer; color: #94a3b8; font-weight: 600;
+            list-style: none; display: flex; justify-content: space-between;
+        }
+        details.mat-details summary::-webkit-details-marker { display: none; }
+        .mat-detail-body { margin-top: 5px; padding-top: 5px; border-top: 1px solid #222230; line-height: 1.38; }
+
+        /* ORTA PANEL */
+        .cad-container {
+            height: 37%; border: 1px solid #2a2a38; border-radius: 8px;
+            background: #0b0b10; margin-bottom: 8px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative; padding: 4px;
+            box-shadow: inset 0 0 28px rgba(0,0,0,0.8); flex-shrink: 0;
+        }
+        .telemetry-strip {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 6px; margin-bottom: 8px; flex-shrink: 0;
+        }
+        .tele-box {
+            background: #181822; border: 1px solid #282838;
+            border-radius: 7px; padding: 6px 5px; text-align: center;
+        }
+        .tele-title { font-size: 0.61rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4px; }
+        .tele-val { font-size: 0.84rem; font-weight: 700; font-family: monospace; margin-top: 2px; color: #fff; }
+        .tele-sub { font-size: 0.62rem; color: #94a3b8; margin-top: 1px; font-family: monospace; }
+        .tele-ok { color: var(--green) !important; }
+        .tele-warn { color: var(--amber) !important; }
+        .tele-bad { color: #f87171 !important; }
+
+        .tank-alert {
+            margin-bottom: 8px; padding: 5px 8px; border-radius: 6px;
+            font-size: 0.70rem; font-weight: 600; text-align: center;
+            flex-shrink: 0; display: none;
+        }
+        .tank-alert.show { display: block; }
+
+        .anim-container {
+            flex-grow: 1; background-color: #000; border-radius: 8px;
+            border: 2px solid #2e3a4e; position: relative; overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(255,255,255,0.05);
+            min-height: 140px;
+        }
+        .sim-labels {
+            position: absolute; top: 8px; width: 100%;
+            display: flex; justify-content: space-between;
+            padding: 0 14px; pointer-events: none;
+            font-weight: 700; font-size: 0.78rem; z-index: 10;
+        }
+        .sim-label-cold { color: #38bdf8; text-shadow: 0 0 5px #38bdf8; }
+        .sim-label-hot { color: #f87171; text-shadow: 0 0 5px #f87171; }
+        .sim-label-inlet {
+            position: absolute; bottom: 8px; left: 30%; transform: translateX(-50%);
+            color: #cbd5e1; font-size: 0.76rem; font-weight: 700;
+            pointer-events: none; z-index: 10;
+        }
+
+        /* SAĞ PANEL */
+        .result-grid {
+            display: grid; grid-template-columns: repeat(6, 1fr);
+            gap: 6px; margin-bottom: 8px; flex-shrink: 0;
+        }
+        .result-box {
+            grid-column: span 3; background: var(--bg-card);
+            padding: 7px 5px; border-radius: 7px; text-align: center;
+            border: 1px solid #282838; box-shadow: inset 0 0 8px rgba(0,0,0,0.4);
+        }
+        .result-box.span-2 { grid-column: span 2; }
+        .result-title { font-size: 0.63rem; color: #94a3b8; text-transform: uppercase; white-space: nowrap; }
+        .result-value { font-size: 1.0rem; font-weight: 800; color: #fff; margin-top: 1px; }
+        .result-sub { font-size: 0.63rem; color: #94a3b8; font-family: monospace; }
+
+        .chart-tabs {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 5px; margin-bottom: 6px; flex-shrink: 0;
+        }
+        .chart-tab {
+            background: #181822; border: 1px solid #2a2a38; color: #94a3b8;
+            padding: 6px 3px; border-radius: 6px; cursor: pointer;
+            font-size: 0.69rem; font-weight: 600; transition: all 0.2s;
+            text-align: center; white-space: nowrap;
+        }
+        .chart-tab:hover { background: #222230; color: #fff; }
+        .chart-tab.active-tc { background: rgba(0,229,255,0.13); border-color: var(--cyan); color: var(--cyan); }
+        .chart-tab.active-th { background: rgba(255,51,102,0.13); border-color: var(--pink); color: var(--pink); }
+        .chart-tab.active-qc { background: rgba(74,222,128,0.13); border-color: var(--green); color: var(--green); }
+        .chart-tab.active-dt { background: rgba(251,191,36,0.13); border-color: var(--amber); color: var(--amber); }
+
+        .exp-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 6px; padding: 4px 8px;
+            background: #101018; border: 1px solid #262636; border-radius: 6px;
+            font-size: 0.70rem; color: #cbd5e1; flex-shrink: 0;
+        }
+        .exp-bar label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .exp-bar input { accent-color: var(--amber); cursor: pointer; margin: 0; }
+        .exp-legend { font-family: monospace; font-size: 0.64rem; color: var(--amber); }
+
+        .chart-container {
+            flex-grow: 1; position: relative; min-height: 165px;
+            border: 1px solid #2a2a38; border-radius: 8px;
+            background: #0d0d13; padding: 8px;
+        }
+        .svg-part { transition: stroke 0.2s ease, stroke-width 0.2s ease; }
+
+        /* ALT BUTONLAR */
+        .bottom-actions {
+            margin-top: 8px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+        }
+        .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .preset-btn {
+            background: #181822; border: 1px solid #2a2a38; border-radius: 6px;
+            padding: 6px 3px; cursor: pointer; font-size: 0.67rem; font-weight: 600;
+            display: flex; flex-direction: column; align-items: center; gap: 1px;
+            transition: all 0.2s;
+        }
+        .preset-btn span.sub-mu { font-family: monospace; font-size: 0.59rem; opacity: 0.85; }
+        .preset-btn.btn-cold { color: var(--cyan); border-color: rgba(0,229,255,0.35); background: rgba(0,229,255,0.06); }
+        .preset-btn.btn-cold:hover { background: var(--cyan); color: #000; }
+        .preset-btn.btn-hot { color: var(--pink); border-color: rgba(255,51,102,0.35); background: rgba(255,51,102,0.06); }
+        .preset-btn.btn-hot:hover { background: var(--pink); color: #fff; }
+        .preset-btn.btn-cap { color: var(--green); border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.06); }
+        .preset-btn.btn-cap:hover { background: var(--green); color: #000; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+
+        <!-- 1. SOL SÜTUN: TASARIM PARAMETRELERİ -->
+        <div class="panel left-panel">
+            <div class="panel-header">
+                <span>Tasarım Parametreleri</span>
+                <span class="header-badge">V10</span>
+            </div>
+
+            <!-- HIZLI TASARIM SEÇİCİ: v3 Konik (8 / 12 mm²) + v2 Düz (12 mm²) -->
+            <div class="quick-presets">
+                <button class="q-btn" id="btn-pre-8" onclick="loadRingPreset(8, 'v3')">
+                    v3: 8 mm²<small>6N | 2° | 0.5D</small>
+                </button>
+                <button class="q-btn active" id="btn-pre-12" onclick="loadRingPreset(12, 'v3')">
+                    v3: 12 mm²<small>6N | 2° | 0.5D</small>
+                </button>
+                <button class="q-btn" id="btn-pre-v2" onclick="loadRingPreset(12, 'v2')">
+                    v2: Düz 12<small>4N | 0° | 0.4D</small>
+                </button>
+            </div>
+
+            <!-- BÖLÜM 1: HAVA KAYNAĞI & KOMPRESÖR -->
+            <div class="sec-title" id="sec-hdr-1" onclick="toggleSection(1)" title="Bölümü daralt / genişlet">
+                <span>1. Hava Kaynağı &amp; Kompresör</span>
+                <span class="sec-arrow">▾</span>
+            </div>
+            <div class="sec-body" id="sec-body-1">
+
+            <div class="two-col">
+                <div class="mini-select-wrap">
+                    <label>Akışkan</label>
+                    <select id="val-gas" class="styled-select" onchange="updateSimulation()">
+                        <option value="air">Hava (k=1.40)</option>
+                        <option value="co2">CO₂ (k=1.29)</option>
+                        <option value="argon">Argon (k=1.67)</option>
+                    </select>
+                </div>
+                <div class="mini-select-wrap">
+                    <label>Hava Kalitesi</label>
+                    <select id="val-air-quality" class="styled-select" onchange="updateSimulation()">
+                        <option value="wet">Atölye (Nemli)</option>
+                        <option value="dry">Kurutuculu (Kuru)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- AYARLANABİLİR KOMPRESÖR TANK HACMİ -->
+            <div class="control-group">
+                <div class="control-header">
+                    <span>
+                        Tank Hacmi
+                        <label class="inline-chk" title="Sürekli çalışan fabrika/vidalı kompresör hattı">
+                            <input type="checkbox" id="chk-tank-inf" onchange="toggleTankInf()">
+                            <span>Sürekli (∞)</span>
+                        </label>
+                    </span>
+                    <div class="tank-val-wrap">
+                        <input type="number" id="num-tank" class="tank-num-input" min="10" max="1000" step="1" value="50" oninput="syncTankFromNum()">
+                        <span style="font-family:monospace; font-size:0.75rem; color:var(--cyan);">L</span>
+                    </div>
+                </div>
+                <div class="slider-wrapper">
+                    <input type="range" id="slider-tank" min="10" max="500" step="1" value="50" oninput="syncTankFromSlider()">
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div class="mini-select-wrap">
+                    <label>Hat / Tabanca Kaçağı</label>
+                    <select id="val-leak" class="styled-select" onchange="updateSimulation()">
+                        <option value="0">%0 (Kelepçeli)</option>
+                        <option value="35">%35 (Hafif Kaçak)</option>
+                        <option value="70">%70 (Tabanca Elde)</option>
+                    </select>
+                </div>
+                <div class="mini-select-wrap">
+                    <label>Tank Başlangıç Basıncı</label>
+                    <select id="val-tank-pstart" class="styled-select" onchange="updateSimulation()">
+                        <option value="8">8 bar (Standart)</option>
+                        <option value="10">10 bar (Yüksek)</option>
+                        <option value="6">6 bar (Düşük)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>Giriş Sıcaklığı (T<sub>i</sub>)</span>
+                    <span class="value-display" id="val-ti">20 °C</span>
+                </div>
+                <div class="slider-wrapper">
+                    <input type="range" id="slider-ti" min="0" max="60" step="1" value="20" oninput="document.getElementById('val-ti').innerText = this.value + ' °C'; updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>Giriş Basıncı <span class="sub-note" id="val-pi-abs">[Mutlak: 5.51 bar]</span></span>
+                    <span class="value-display" id="val-pressure">4.5 bar(g)</span>
+                </div>
+                <div class="slider-wrapper">
+                    <input type="range" id="slider-pressure" min="1.0" max="9.0" step="0.1" value="4.5" oninput="updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>Çıkış Karşı Basıncı (P<sub>c, mutlak</sub>)</span>
+                    <span class="value-display" id="val-pout" style="color:#ff3366; border-color:#ff336644;">1.01 bar</span>
+                </div>
+                <div class="slider-wrapper">
+                    <input type="range" id="slider-pout" min="1.01" max="3.50" step="0.05" value="1.01" oninput="updateSimulation();">
+                </div>
+            </div>
+
+            </div>
+
+            <!-- BÖLÜM 2: NOZUL VE GÖVDE GEOMETRİSİ (DOMİNO ZİNCİRİ) -->
+            <div class="sec-title" id="sec-hdr-2" onclick="toggleSection(2)" title="Bölümü daralt / genişlet">
+                <span>2. Nozul &amp; Gövde Geometrisi</span>
+                <span class="sec-arrow">▾</span>
+            </div>
+            <div class="sec-body" id="sec-body-2">
+
+            <!-- ADIM A: TOPLAM NOZUL ALANI (A1) -->
+            <div class="control-group" onmouseenter="highlightCAD('chamber')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Toplam Nozul Alanı (A<sub>1</sub>)</span>
+                    <span class="value-display" id="val-a1">12.0 mm²</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-a1" title="Aktif moda göre optimum A₁ (Sıcaklık: ~0.11·A, Güç: ~0.22·A)"></div>
+                    <input type="range" id="slider-a1" min="2.0" max="60.0" step="0.5" value="12.0" oninput="clearPresetHighlight(); updateSimulation();">
+                </div>
+            </div>
+
+            <!-- ADIM B: BORU İÇ ÇAPI (D1) -->
+            <div class="control-group" onmouseenter="highlightCAD('dia')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Boru İç Çapı (D<sub>1</sub>) <span class="sub-note" id="val-opt-dia">[Opt: 9.0 mm]</span></span>
+                    <span class="value-display" id="val-dia">9.0 mm</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-dia" title="Seçilen A₁ için ideal boru çapı"></div>
+                    <input type="range" id="slider-dia" min="5.0" max="30.0" step="0.5" value="9.0" oninput="clearPresetHighlight(); updateSimulation();">
+                </div>
+            </div>
+
+            <!-- OTOMATİK HESAPLANAN A1/A ORANI VE KANAL ÖZETİ -->
+            <div class="ratio-card" onmouseenter="highlightCAD('chamber')" onmouseleave="resetCAD()">
+                <div class="ratio-top">
+                    <span>Otomatik Alan Oranı (A<sub>1</sub>/A): <span class="ratio-main-val" id="val-auto-a1a">0.189</span></span>
+                    <span class="ratio-pill pill-ok" id="pill-a1a">İDEAL</span>
+                </div>
+                <div class="ratio-grid">
+                    <span>ΔT / Güç Opt.: <strong id="val-westley-ref" style="color:#fbbf24;">0.11 / 0.22</strong></span>
+                    <span>Boru Alanı (A): <strong id="val-bore-area">63.6 mm²</strong></span>
+                    <span>Tekil Kanal: <strong id="val-calc-dim" style="color:#00e5ff;">1.0×3.00 mm</strong></span>
+                    <span>Moment r<sub>N</sub>: <strong id="val-calc-rn" style="color:#4ade80;">4.00 mm</strong></span>
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div class="mini-select-wrap">
+                    <label>Nozul Kesit Tipi</label>
+                    <select id="val-nozzle-shape" class="styled-select" onchange="updateSimulation()">
+                        <option value="rect">Dikdörtgen Oluk (w=1mm)</option>
+                        <option value="circ">Dairesel Kanal (Ød_in)</option>
+                    </select>
+                </div>
+                <div class="mini-select-wrap">
+                    <label>Jeneratör Halkası</label>
+                    <select id="val-gen-type" class="styled-select" onchange="updateSimulation()">
+                        <option value="A">Halka A (Radyal/Düz)</option>
+                        <option value="B">Halka B (Teğet/Daralan)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('chamber')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Nozul Sayısı (N)</span>
+                    <span class="value-display" id="val-nozzle">4</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-nozzle"></div>
+                    <input type="range" id="slider-nozzle" min="2" max="8" step="1" value="4" oninput="document.getElementById('val-nozzle').innerText = this.value; updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('dc')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Soğuk Orifis (d<sub>c</sub>/D<sub>1</sub>) <span class="sub-note" id="val-opt-dc">[Opt: 0.45]</span></span>
+                    <span class="value-display" id="val-dc">0.50 (4.50 mm)</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-dc"></div>
+                    <input type="range" id="slider-dc" min="0.25" max="0.75" step="0.01" value="0.50" oninput="updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('ld')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Uzunluk Oranı (L/D<sub>1</sub>)</span>
+                    <span class="value-display" id="val-ld">18 (162 mm)</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-ld"></div>
+                    <input type="range" id="slider-ld" min="8" max="45" step="1" value="18" oninput="updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('mu')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Soğuk Kesir (&mu; = ṁ<sub>c</sub> / ṁ<sub>i</sub>)</span>
+                    <span class="value-display" id="val-mu">0.30</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-mu"></div>
+                    <input type="range" id="slider-mu" min="0.05" max="0.95" step="0.01" value="0.30" oninput="document.getElementById('val-mu').innerText = parseFloat(this.value).toFixed(2); updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('cone')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Toplam Koniklik (&beta;) <span id="val-cone-state" style="color:#94a3b8; font-size:0.68rem;">[Silindirik]</span></span>
+                    <span class="value-display" id="val-cone">0.0&deg;</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-cone"></div>
+                    <input type="range" id="slider-cone" min="0.0" max="6.0" step="0.1" value="0.0" oninput="document.getElementById('val-cone').innerText = parseFloat(this.value).toFixed(1) + '°'; updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('angle')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>Sıcak Valf Koni Açısı (&theta;)</span>
+                    <span class="value-display" id="val-angle">45&deg;</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-angle"></div>
+                    <input type="range" id="slider-angle" min="15" max="90" step="1" value="45" oninput="document.getElementById('val-angle').innerText = this.value + '°'; updateSimulation();">
+                </div>
+            </div>
+
+            </div>
+
+            <!-- BÖLÜM 3: MALZEME & YÜZEY -->
+            <div class="sec-title" id="sec-hdr-3" onclick="toggleSection(3)" title="Bölümü daralt / genişlet">
+                <span>3. Malzeme &amp; Yüzey Pürüzlülüğü</span>
+                <span class="sec-arrow">▾</span>
+            </div>
+            <div class="sec-body" id="sec-body-3">
+
+            <div class="control-group">
+                <div class="control-header">
+                    <span>Gövde / Jeneratör Malzemesi</span>
+                    <span class="value-display" id="val-mat-k" style="color:#e6c65c; border-color:#e6c65c44;">k: 0.13 | Cd: 0.78</span>
+                </div>
+                <select id="val-material" class="styled-select" style="color:#e6c65c; border-color:#e6c65c66;" onchange="onMaterialChange()">
+                    <optgroup label="3B Yazıcı (Eklemeli İmalat)">
+                        <option value="pla">PLA (FDM 0.4 mm — v2 Test)</option>
+                        <option value="abscf">ABS-CF (FDM 0.4 mm)</option>
+                        <option value="asa02">Saf ASA / ABS (FDM 0.2 mm)</option>
+                        <option value="sla">SLA Tough Reçine (0.05 mm)</option>
+                    </optgroup>
+                    <optgroup label="Talaşlı İmalat Polimerler">
+                        <option value="delrin">Delrin / POM (CNC)</option>
+                        <option value="poliamid">Poliamid PA6 / Kestamid</option>
+                        <option value="pleksi">Pleksiglas PMMA</option>
+                        <option value="teflon">Teflon PTFE</option>
+                    </optgroup>
+                    <optgroup label="Endüstriyel Metaller">
+                        <option value="paslanmaz">Paslanmaz Çelik AISI 304</option>
+                        <option value="pirinc">Pirinç MS58</option>
+                        <option value="aluminyum">Alüminyum 6061-T6</option>
+                    </optgroup>
+                </select>
+                <div id="mat-info-status" class="mat-status status-ok">✅ Çalışma şartları sınırlar içinde.</div>
+                <details class="mat-details">
+                    <summary><span>Malzeme Sınırları &amp; Notlar</span><span id="mat-limit-summary">-20..+55°C | 7 bar</span></summary>
+                    <div class="mat-detail-body">
+                        <div><strong style="color:#4ade80;">+ Artı:</strong> <span id="mat-info-good"></span></div>
+                        <div style="margin-top:3px;"><strong style="color:#f87171;">- Eksi:</strong> <span id="mat-info-bad"></span></div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('roughness')" onmouseleave="resetCAD()">
+                <div class="control-header">
+                    <span>İç Yüzey Pürüzlülüğü (&epsilon;)</span>
+                    <span class="value-display" id="val-roughness">10.0 &mu;m</span>
+                </div>
+                <div class="slider-wrapper">
+                    <div class="optimum-dot" id="opt-roughness"></div>
+                    <input type="range" id="slider-roughness" min="0.1" max="50.0" step="0.1" value="10.0" oninput="document.getElementById('val-roughness').innerText = parseFloat(this.value).toFixed(1) + ' μm'; updateSimulation();">
+                </div>
+            </div>
+
+            <div class="control-group" onmouseenter="highlightCAD('insulation')" onmouseleave="resetCAD()">
+                <div class="control-header" style="margin-bottom: 2px;">
+                    <label class="insul-toggle" for="chk-insulation" title="Ana boru dışına elastomerik köpük / termal ceket yalıtımı uygular">
+                        <input type="checkbox" id="chk-insulation" onchange="updateSimulation()">
+                        <span>Yalıtımlı (Dış Boru Yalıtımı)</span>
+                    </label>
+                    <span class="value-display" id="val-insul-badge" style="color:#94a3b8; border-color:#334155; background:rgba(148,163,184,0.08);">KAPALI</span>
+                </div>
+            </div>
+
+            </div>
+
+            <!-- ALT ÇALIŞMA MODU BUTONLARI -->
+            <div class="bottom-actions">
+                <div class="preset-grid">
+                    <button class="preset-btn btn-cold" onclick="applyGoalMode('tc')">
+                        <span>❄️ Maks. Soğuk</span>
+                        <span class="sub-mu">&mu;: 0.26 | 0.44D</span>
+                    </button>
+                    <button class="preset-btn btn-hot" onclick="applyGoalMode('th')">
+                        <span>🔥 Maks. Sıcak</span>
+                        <span class="sub-mu">&mu;: 0.80 | 0.55D</span>
+                    </button>
+                    <button class="preset-btn btn-cap" onclick="applyGoalMode('qc')">
+                        <span>⚡ Maks. Güç</span>
+                        <span class="sub-mu">&mu;: 0.58 | 0.52D</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. ORTA SÜTUN: CAD KESİT + TELEMETRİ + CANLI AKIŞ -->
+        <div class="panel center-panel">
+            <div class="panel-header">
+                <span>Vortex Simulator V10</span>
+                <span class="header-badge" id="hdr-regime-badge">BOĞULMUŞ AKIŞ (M=1.00)</span>
+            </div>
+
+            <div class="cad-container">
+                <svg viewBox="0 0 980 265" style="width: 100%; height: 100%;" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <marker id="arrow-start" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                            <path d="M 10 0 L 0 5 L 10 10 z" fill="#94a3b8" />
+                        </marker>
+                        <marker id="arrow-end" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+                        </marker>
+                        <marker id="arrow-start-cyan" viewBox="0 0 10 10" refX="0" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 10 0 L 0 5 L 10 10 z" fill="#00e5ff" />
+                        </marker>
+                        <marker id="arrow-end-cyan" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#00e5ff" />
+                        </marker>
+                        <marker id="arrow-end-hot" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff3366" />
+                        </marker>
+                        <linearGradient id="bodyWallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#8b95a5"/><stop offset="45%" stop-color="#5c6472"/>
+                            <stop offset="100%" stop-color="#3c424d"/>
+                        </linearGradient>
+                        <linearGradient id="coldPlateGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#3b93cc"/><stop offset="50%" stop-color="#236a9c"/>
+                            <stop offset="100%" stop-color="#17496e"/>
+                        </linearGradient>
+                        <linearGradient id="ringCGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#289455"/><stop offset="50%" stop-color="#1b6e3c"/>
+                            <stop offset="100%" stop-color="#114a28"/>
+                        </linearGradient>
+                        <linearGradient id="valveNavyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#274c77"/><stop offset="50%" stop-color="#183354"/>
+                            <stop offset="100%" stop-color="#0f2138"/>
+                        </linearGradient>
+                        <linearGradient id="conePurpleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#9e90ea"/><stop offset="45%" stop-color="#7666c7"/>
+                            <stop offset="100%" stop-color="#4e4194"/>
+                        </linearGradient>
+                        <linearGradient id="steelBoltGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#cbd5e1"/><stop offset="45%" stop-color="#94a3b8"/>
+                            <stop offset="100%" stop-color="#475569"/>
+                        </linearGradient>
+                        <linearGradient id="stopperAmberGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#e5a94c"/><stop offset="100%" stop-color="#9e6b1e"/>
+                        </linearGradient>
+                        <linearGradient id="boreFlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="rgba(0, 229, 255, 0.22)"/>
+                            <stop offset="55%" stop-color="rgba(148, 163, 184, 0.08)"/>
+                            <stop offset="100%" stop-color="rgba(255, 51, 102, 0.24)"/>
+                        </linearGradient>
+                        <linearGradient id="insulFoamGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#d97706" stop-opacity="0.88"/>
+                            <stop offset="35%" stop-color="#78350f" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="#451a03" stop-opacity="0.95"/>
+                        </linearGradient>
+                        <pattern id="insulHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(251, 191, 36, 0.35)" stroke-width="2"/>
+                        </pattern>
+                    </defs>
+
+                    <!-- SOL GRUP: DÜZ SOĞUK ORİFİS PLAKASI + HALKA C -->
+                    <g id="svg-cold-assembly">
+                        <!-- Soğuk Çıkış Metinleri ve Akış Oku -->
+                        <text id="cad-cold-text" x="92" y="114" fill="#00e5ff" font-size="11" font-weight="700" text-anchor="end">Soğuk Çıkış</text>
+                        <text id="cad-val-tc" x="92" y="131" font-size="13.5" font-weight="900" text-anchor="end">-- °C</text>
+                        <text id="cad-orifice-lbl" x="92" y="146" fill="#7dd3fc" font-size="9" font-family="monospace" text-anchor="end">0.50D Orifis</text>
+                        <line id="cold-out-arrow" x1="122" y1="132" x2="100" y2="132" stroke="#00e5ff" stroke-width="1.8" marker-end="url(#arrow-end-cyan)"/>
+
+                        <!-- Mavi Soğuk Plaka (Düz Silindirik Orifis + Spigot) -->
+                        <g id="cad-cold" class="svg-part">
+                            <polygon id="cad-cold-top" points="" fill="url(#coldPlateGrad)" stroke="#7dd3fc" stroke-width="1"/>
+                            <polygon id="cad-cold-bot" points="" fill="url(#coldPlateGrad)" stroke="#7dd3fc" stroke-width="1"/>
+                        </g>
+                        <!-- Soğuk Orifis İç Boşluk Parlaması -->
+                        <polygon id="cad-orifice-cav" points="" fill="rgba(0, 229, 255, 0.16)" pointer-events="none"/>
+
+                        <!-- Soğuk Taraf M4 Alyan Cıvata Başları -->
+                        <rect id="cad-cold-bolt-t" x="115" y="88" width="11" height="10" rx="1" fill="url(#steelBoltGrad)" stroke="#334155" stroke-width="0.8"/>
+                        <rect id="cad-cold-bolt-b" x="115" y="166" width="11" height="10" rx="1" fill="url(#steelBoltGrad)" stroke="#334155" stroke-width="0.8"/>
+
+                        <!-- Yeşil Halka C (6 Daralan Nozul + Dağıtım Odası + Teğetsel Barb Giriş) -->
+                        <g id="cad-chamber" class="svg-part">
+                            <path id="cad-ring-top" d="" fill="url(#ringCGrad)" stroke="#4ade80" stroke-width="1"/>
+                            <path id="cad-ring-bot" d="" fill="url(#ringCGrad)" stroke="#4ade80" stroke-width="1"/>
+                            <!-- Dağıtım kanalı (plenum) ve nozul yarıkları -->
+                            <rect id="cad-plenum-top" x="163" y="95" width="28" height="9" rx="1.5" fill="#0c2918" stroke="#34d399" stroke-width="0.7"/>
+                            <rect id="cad-plenum-bot" x="163" y="160" width="28" height="9" rx="1.5" fill="#0c2918" stroke="#34d399" stroke-width="0.7"/>
+                            <rect id="cad-noz-slot-t" x="195" y="103" width="12" height="13" fill="#062112" stroke="#4ade80" stroke-width="0.8"/>
+                            <rect id="cad-noz-slot-b" x="195" y="148" width="12" height="13" fill="#062112" stroke="#4ade80" stroke-width="0.8"/>
+                            <!-- Teğetsel Hortum Rekoru (Barb — üstten giriş) -->
+                            <polygon id="cad-barb" points="169,82 185,82 187,76 184,76 186,69 183,69 185,61 169,61 171,69 168,69 170,76 167,76" fill="url(#ringCGrad)" stroke="#4ade80" stroke-width="1"/>
+                            <rect id="cad-barb-bore" x="174" y="61" width="6" height="36" fill="#0b1d14" stroke="none"/>
+                        </g>
+
+                        <!-- Giriş Akış Oku ve Debi/Basınç Etiketi -->
+                        <path id="inlet-arrow" d="M 177,32 L 177,55 M 172,49 L 177,57 L 182,49" stroke="#fbbf24" stroke-width="1.8" fill="none"/>
+                        <text id="cad-val-mdot" x="177" y="25" font-size="9.5" font-weight="700" fill="#fbbf24" text-anchor="middle">ṁ: -- g/s</text>
+                        <text x="177" y="13" fill="#fde68a" font-size="10" font-weight="700" text-anchor="middle">T<tspan baseline-shift="sub" font-size="7.5">i</tspan>, P<tspan baseline-shift="sub" font-size="7.5">i</tspan> (Halka C)</text>
+
+                        <!-- Soğuk Orifis Ölçü Oku (dc) -->
+                        <line id="dim-dc-line" x1="158" y1="120" x2="158" y2="144" stroke="#00e5ff" stroke-width="1.3" marker-start="url(#arrow-start-cyan)" marker-end="url(#arrow-end-cyan)"/>
+                        <text id="dim-dc-txt" x="151" y="132" fill="#00e5ff" font-size="9.5" font-weight="800" dominant-baseline="middle" text-anchor="end">d<tspan baseline-shift="sub" font-size="7">c</tspan></text>
+
+                        <!-- O-ringler (Soğuk plaka ↔ Halka C ve Halka C ↔ Gövde) -->
+                        <circle id="or-c1-t" cx="148" cy="89" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                        <circle id="or-c1-b" cx="148" cy="175" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                        <circle id="or-c2-t" cx="209" cy="89" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                        <circle id="or-c2-b" cx="209" cy="175" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                    </g>
+
+                    <!-- ORTA & SAĞ DİNAMİK GRUP: KONİK GÖVDE (FLANŞLI) + VALF C (GÖMÜLÜ BOYUN + HAREKETLİ KONİ + TIPA + TOPUZ) -->
+                    <g id="svg-dynamic">
+                        <!-- İç Akış Boşluğu ve Eksen Çizgisi -->
+                        <polygon id="cad-bore-cav" points="" fill="url(#boreFlowGrad)" pointer-events="none"/>
+                        <line id="cad-centerline" x1="95" y1="132" x2="880" y2="132" stroke="#38bdf8" stroke-width="0.9" stroke-dasharray="9 5" opacity="0.32"/>
+
+                        <!-- Ana Konik Gövde (Flanşlı Üst & Alt Katı Duvar Kesiti) -->
+                        <g id="cad-body" class="svg-part">
+                            <polygon id="cad-body-top" points="" fill="url(#bodyWallGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+                            <polygon id="cad-body-bot" points="" fill="url(#bodyWallGrad)" stroke="#94a3b8" stroke-width="1.2"/>
+                        </g>
+
+                        <!-- Dış Boru Termal Yalıtım Ceketi (Yalıtımlı kutucuğu seçildiğinde görünür) -->
+                        <g id="cad-insulation" class="svg-part" style="display: none;">
+                            <polygon id="cad-insul-top" points="" fill="url(#insulFoamGrad)" stroke="#fbbf24" stroke-width="1.2"/>
+                            <polygon id="cad-insul-top-hatch" points="" fill="url(#insulHatch)" pointer-events="none"/>
+                            <polygon id="cad-insul-bot" points="" fill="url(#insulFoamGrad)" stroke="#fbbf24" stroke-width="1.2"/>
+                            <polygon id="cad-insul-bot-hatch" points="" fill="url(#insulHatch)" pointer-events="none"/>
+                            <rect id="cad-insul-tag-bg" x="300" y="64" width="76" height="14" rx="3" fill="rgba(245, 158, 11, 0.18)" stroke="#fbbf24" stroke-width="0.8"/>
+                            <text id="cad-insul-tag-txt" x="338" y="74" fill="#fde68a" font-size="8.5" font-weight="700" font-family="monospace" text-anchor="middle">YALITIMLI</text>
+                        </g>
+
+                        <!-- Sıcak Flanş O-ringi (18×2) + Ø3 Merkezleme Pimleri -->
+                        <circle id="or-h-t" cx="460" cy="89" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                        <circle id="or-h-b" cx="460" cy="175" r="3.4" fill="#09090d" stroke="#64748b" stroke-width="0.9"/>
+                        <rect id="pin-h-t" x="458" y="80" width="7" height="4.5" rx="1.2" fill="#cbd5e1" stroke="#334155" stroke-width="0.7"/>
+                        <rect id="pin-h-b" x="458" y="180" width="7" height="4.5" rx="1.2" fill="#cbd5e1" stroke="#334155" stroke-width="0.7"/>
+
+                        <!-- Lacivert Valf C Gövdesi + Ø22 Hazne + Gömülü Boyun + Tek Ø11 Egzoz (altta) -->
+                        <g id="cad-valve-housing">
+                            <polygon id="cad-vh-top" points="" fill="url(#valveNavyGrad)" stroke="#60a5fa" stroke-width="1.1"/>
+                            <polygon id="cad-vh-bot-l" points="" fill="url(#valveNavyGrad)" stroke="#60a5fa" stroke-width="1.1"/>
+                            <polygon id="cad-vh-bot-r" points="" fill="url(#valveNavyGrad)" stroke="#60a5fa" stroke-width="1.1"/>
+                            <!-- Sıcak Flanş M4 Cıvata Başları -->
+                            <rect id="cad-vh-bolt-t" x="530" y="90" width="9" height="8" rx="1" fill="url(#steelBoltGrad)" stroke="#334155" stroke-width="0.7"/>
+                            <rect id="cad-vh-bolt-b" x="530" y="166" width="9" height="8" rx="1" fill="url(#steelBoltGrad)" stroke="#334155" stroke-width="0.7"/>
+                            <!-- Çelik M8×1 Gömülü Somun (boyun arka yan yuvasında) -->
+                            <rect id="cad-nut-t" x="615" y="114" width="16" height="8" rx="1" fill="url(#steelBoltGrad)" stroke="#1e293b" stroke-width="0.9"/>
+                            <rect id="cad-nut-b" x="615" y="142" width="16" height="8" rx="1" fill="url(#steelBoltGrad)" stroke="#1e293b" stroke-width="0.9"/>
+                            <!-- Mil O-ringi (8×1.5 — düz şaft üstünde, boyun girişinde) -->
+                            <circle id="or-shaft-t" cx="540" cy="122" r="3" fill="#09090d" stroke="#94a3b8" stroke-width="0.9"/>
+                            <circle id="or-shaft-b" cx="540" cy="142" r="3" fill="#09090d" stroke="#94a3b8" stroke-width="0.9"/>
+                            <!-- Boyun Üzerindeki Tur Çizgileri (0-1-2-3 ölçeği) -->
+                            <g id="cad-neck-scale" stroke="#cbd5e1" stroke-width="1" opacity="0.85"></g>
+                        </g>
+
+                        <!-- CANLI SICAK AKIŞ ARALIĞI (VALF AÇILDIKÇA GENİŞLER / KAPANDIKÇA DARALIR) -->
+                        <g id="cad-valve-gap" pointer-events="none">
+                            <polygon id="cad-gap-top" points="" fill="rgba(255, 51, 102, 0.34)" stroke="rgba(255, 120, 140, 0.72)" stroke-width="0.9" stroke-dasharray="3 2"/>
+                            <polygon id="cad-gap-bot" points="" fill="rgba(255, 51, 102, 0.34)" stroke="rgba(255, 120, 140, 0.72)" stroke-width="0.9" stroke-dasharray="3 2"/>
+                        </g>
+
+                        <!-- HAREKETLİ VALF TAKIMI (μ DEĞİŞTİKÇE SAĞA-SOLA KAYAR VE DÖNER!) -->
+                        <g id="cad-valve" class="svg-part">
+                            <!-- Mor Koni + Kap (koni_kap — ucu SOLA konik boruya bakar!) -->
+                            <polygon id="cad-cone-poly" points="" fill="url(#conePurpleGrad)" stroke="#c4b5fd" stroke-width="1.2"/>
+                            <!-- Altın/Amber Dayanak Tıpası (tıpa — cıvata başı üstünde, hazne tavanına dayanır) -->
+                            <rect id="cad-stopper-t" x="0" y="0" width="22" height="7" rx="1" fill="url(#stopperAmberGrad)" stroke="#fef08a" stroke-width="0.7"/>
+                            <rect id="cad-stopper-b" x="0" y="0" width="22" height="7" rx="1" fill="url(#stopperAmberGrad)" stroke="#fef08a" stroke-width="0.7"/>
+                            <!-- Çelik M8 Kısmi Dişli Cıvata (altıgen baş + düz şaft + dişli uç) -->
+                            <polygon id="cad-bolt-shaft" points="" fill="url(#steelBoltGrad)" stroke="#e2e8f0" stroke-width="0.8"/>
+                            <!-- Mor Tırtıllı Topuz (topuz_C — eteği boyun skalasını örter/açar) -->
+                            <path id="cad-knob-body" d="" fill="url(#conePurpleGrad)" stroke="#c4b5fd" stroke-width="1.2"/>
+                            <g id="cad-knob-ribs" stroke="rgba(30,20,60,0.45)" stroke-width="1"></g>
+                        </g>
+
+                        <!-- DİNAMİK ÖLÇÜLENDİRME & ETİKETLER -->
+                        <line id="dim-l-line" x1="212" y1="30" x2="460" y2="30" stroke="#94a3b8" stroke-width="1.3" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>
+                        <line id="dim-l-t1" x1="212" y1="35" x2="212" y2="25" stroke="#94a3b8" stroke-width="1.3"/>
+                        <line id="dim-l-t2" x1="460" y1="35" x2="460" y2="25" stroke="#94a3b8" stroke-width="1.3"/>
+                        <text id="dim-l-text" x="336" y="21" fill="#e2e8f0" font-size="10.5" font-weight="600" text-anchor="middle">L = 135 mm (L/D=15, β=2.0°)</text>
+
+                        <line id="dim-d-line" x1="258" y1="115" x2="258" y2="149" stroke="#00e5ff" stroke-width="1.2" marker-start="url(#arrow-start-cyan)" marker-end="url(#arrow-end-cyan)"/>
+                        <text id="dim-d-text" x="266" y="135" fill="#00e5ff" font-size="10" font-weight="700">D₁: 9.0</text>
+                        <text id="dim-d2-text" x="448" y="205" fill="#fbbf24" font-size="9.5" text-anchor="end" font-family="monospace">D₂: 13.7 mm</text>
+
+                        <!-- Koni Tepe Açısı Göstergesi (θ) — gerçek koni ucunda -->
+                        <line id="cad-angle-ref" x1="0" y1="0" x2="0" y2="0" stroke="#ff3366" stroke-width="1.1" stroke-dasharray="3 2"/>
+                        <path id="cad-angle-arc" d="" stroke="#ff3366" stroke-width="1.4" fill="none"/>
+                        <text id="cad-angle-text" x="0" y="0" fill="#ff3366" font-size="11" font-weight="800" text-anchor="end">θ</text>
+
+                        <!-- Sıcak Çıkış Oku ve Sıcaklık Etiketi (tek Ø11 yan egzozun yanında) -->
+                        <path id="hot-out-arrow" d="" stroke="#ff3366" stroke-width="1.8" fill="none" marker-end="url(#arrow-end-hot)"/>
+                        <text id="cad-valve-text" x="520" y="216" fill="#ff3366" font-size="10.5" font-weight="700" text-anchor="start">Sıcak Egzoz (Ø11)</text>
+                        <text id="cad-val-th" x="520" y="232" font-size="13.5" font-weight="900" text-anchor="start">-- °C</text>
+                        <text id="cad-valve-pos" x="680" y="206" fill="#c4b5fd" font-size="9.5" font-family="monospace" text-anchor="middle">Valf C (M8×1)</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- CANLI NOZUL & KOMPRESÖR TELEMETRİ ŞERİDİ -->
+            <div class="telemetry-strip">
+                <div class="tele-box">
+                    <div class="tele-title">Nozul Çıkış Hızı</div>
+                    <div class="tele-val" id="tele-vel">313 m/s</div>
+                    <div class="tele-sub" id="tele-mach">M = 1.00 (Boğulmuş)</div>
+                </div>
+                <div class="tele-box">
+                    <div class="tele-title">Serbest Hava (FAD)</div>
+                    <div class="tele-val" id="tele-fad" style="color:#fbbf24;">595 L/dk</div>
+                    <div class="tele-sub" id="tele-pwall">P_çeper: 2.3 bar</div>
+                </div>
+                <div class="tele-box">
+                    <div class="tele-title">Sabit Basınç Süresi</div>
+                    <div class="tele-val" id="tele-time">25 sn</div>
+                    <div class="tele-sub" id="tele-tank-sub">50 L (8→4.5 bar)</div>
+                </div>
+                <div class="tele-box">
+                    <div class="tele-title">Sıcak Uç Çapı (D₂)</div>
+                    <div class="tele-val" id="tele-d2" style="color:#38bdf8;">9.0 mm</div>
+                    <div class="tele-sub" id="tele-d2-sub">Silindirik (1.00×)</div>
+                </div>
+            </div>
+
+            <div class="tank-alert" id="tank-alert-box"></div>
+
+            <div class="anim-container">
+                <div class="sim-labels">
+                    <span class="sim-label-cold" id="anim-cold-lbl">← Soğuk Orifis (0.50D)</span>
+                    <span class="sim-label-hot">Valf C (Gömülü Boyun) →</span>
+                </div>
+                <span class="sim-label-inlet" id="anim-inlet-lbl">↑ Halka A (12.0 mm²)</span>
+                <canvas id="flowCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+            </div>
+        </div>
+
+        <!-- 3. SAĞ SÜTUN: TERMODİNAMİK ANALİZ + 4 MODLU GRAFİK -->
+        <div class="panel right-panel">
+            <div class="panel-header">
+                <span>Termodinamik Analiz</span>
+                <span class="header-badge" style="color:#4ade80; border-color:#4ade8055; background:rgba(74,222,128,0.1);" id="hdr-law2-badge">2. YASA: Δs &gt; 0 ✓</span>
+            </div>
+
+            <div class="result-grid">
+                <div class="result-box">
+                    <div class="result-title">Soğuk Çıkış (T<sub>c</sub>)</div>
+                    <div class="result-value" id="out-tc">-- °C</div>
+                    <div class="result-sub" id="out-dtc">ΔTc: -- K</div>
+                </div>
+                <div class="result-box">
+                    <div class="result-title">Sıcak Çıkış (T<sub>h</sub>)</div>
+                    <div class="result-value" id="out-th">-- °C</div>
+                    <div class="result-sub" id="out-dth">ΔTh: -- K</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">Toplam Ayrışma</div>
+                    <div class="result-value" id="out-dttot" style="color:#fbbf24;">-- K</div>
+                    <div class="result-sub">Th − Tc</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">Soğutma Gücü</div>
+                    <div class="result-value" id="out-qc" style="color:#00e5ff;">-- W</div>
+                    <div class="result-sub">Q̇c = μṁcpΔTc</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">Kütlesel Debi</div>
+                    <div class="result-value" id="out-mdot" style="color:#e2e8f0;">-- g/s</div>
+                    <div class="result-sub" id="out-mdot-c">ṁc: -- g/s</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">İzentropik (&eta;<sub>is</sub>)</div>
+                    <div class="result-value" id="out-isen" style="color:#e6c65c;">-- %</div>
+                    <div class="result-sub" id="out-dtis">ΔTis: -- K</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">Performans (COP)</div>
+                    <div class="result-value" id="out-cop" style="color:#4ade80;">--</div>
+                    <div class="result-sub">İzotermal iş</div>
+                </div>
+                <div class="result-box span-2">
+                    <div class="result-title">Entropi (&Delta;s)</div>
+                    <div class="result-value" id="out-entropy" style="color:#ff3366;">--</div>
+                    <div class="result-sub">J/(kg·K)</div>
+                </div>
+            </div>
+
+            <div class="chart-tabs">
+                <button class="chart-tab active-tc" id="tab-tc" onclick="setChartMode('tc')">❄️ T<sub>c</sub> (°C)</button>
+                <button class="chart-tab" id="tab-th" onclick="setChartMode('th')">🔥 T<sub>h</sub> (°C)</button>
+                <button class="chart-tab" id="tab-qc" onclick="setChartMode('qc')">⚡ Q̇<sub>c</sub> (W)</button>
+                <button class="chart-tab" id="tab-dt" onclick="setChartMode('dt')">📊 ΔT (K)</button>
+            </div>
+
+            <div class="exp-bar">
+                <label>
+                    <input type="checkbox" id="chk-exp" checked onchange="updateSimulation()">
+                    <span>📍 Deneysel Ölçümler (v1–v3)</span>
+                </label>
+                <span class="exp-legend">◆ v3: -14/50°C | <span style="color:#4ade80;">◆ Yalıtımlı: -20/60°C</span></span>
+            </div>
+
+            <div class="chart-container"><canvas id="thermoChart"></canvas></div>
+        </div>
+
+    </div>
+
+    <script>
+        const gasProps = {
+            'air':   { k: 1.400, R: 287.0, cp: 1004, rhoAtm: 1.204 },
+            'co2':   { k: 1.289, R: 188.9, cp: 846,  rhoAtm: 1.842 },
+            'argon': { k: 1.667, R: 208.1, cp: 520,  rhoAtm: 1.661 }
+        };
+
+        const mfgProfiles = {
+            'fdm04':    { f_mfg: 0.71, Cd: 0.78, f_seal: 0.87 },
+            'fdm02':    { f_mfg: 0.77, Cd: 0.81, f_seal: 0.90 },
+            'sla':      { f_mfg: 0.83, Cd: 0.84, f_seal: 0.92 },
+            'cnc_ptfe': { f_mfg: 0.88, Cd: 0.86, f_seal: 0.94 },
+            'cnc_pmma': { f_mfg: 0.90, Cd: 0.87, f_seal: 0.95 },
+            'cnc_pa6':  { f_mfg: 0.95, Cd: 0.89, f_seal: 0.98 },
+            'cnc':      { f_mfg: 1.00, Cd: 0.90, f_seal: 1.00 }
+        };
+
+        const materialProps = {
+            'pla': {
+                name: 'PLA (FDM 0.4 mm)', k: 0.13, eps: 10.0, mfg: 'fdm04',
+                tMin: -20, tMax: 55, pMax: 7,
+                good: 'Düşük ısı iletimi, kolay baskı ve ABS-CF\'ye göre daha pürüzsüz ham yüzey (~10 μm).',
+                bad: '55°C üzerinde hızla yumuşar (yüksek μ sıcak uç testi riskli); 0.4 mm nozulda ±%15-20 kanal toleransı.'
+            },
+            'abscf': {
+                name: 'ABS-CF (FDM 0.4 mm)', k: 0.28, eps: 15.0, mfg: 'fdm04',
+                tMin: -20, tMax: 95, pMax: 8,
+                good: 'Yüksek rijitlik, çarpılmasız baskı ve 95°C sıcaklık dayanımı; sıcak uç testlerinde güvenli.',
+                bad: '0.4 mm nozulda ±%20 kanal toleransı, karbon lifli pürüzlü yüzey (15 μm) ve 0.2 mm nozulu tıkar.'
+            },
+            'asa02': {
+                name: 'Saf ASA / ABS (FDM 0.2 mm)', k: 0.18, eps: 8.0, mfg: 'fdm02',
+                tMin: -30, tMax: 95, pMax: 8,
+                good: '0.2 mm nozul ile daha keskin ince kanallar basılabilir, yüksek sıcaklık dayanımı ve düşük ısı iletimi.',
+                bad: 'Kapalı sıcak kabin ve uzun baskı süresi ister; katman sızdırmazlığı yine CNC seviyesinde değildir.'
+            },
+            'sla': {
+                name: 'SLA Tough Reçine (0.05 mm)', k: 0.22, eps: 3.5, mfg: 'sla',
+                tMin: -20, tMax: 80, pMax: 8,
+                good: '±0.05 mm kanal hassasiyeti, katmansız pürüzsüz iç yüzey ve gövde içi yüksek sızdırmazlık.',
+                bad: 'UV kürleme çarpılması (alın yüzeyi mikro baypası) ve 1 mm oluk içinde ince reçine menisküsü kalabilir.'
+            },
+            'delrin': {
+                name: 'Delrin / POM (CNC)', k: 0.31, eps: 0.5, mfg: 'cnc',
+                tMin: -50, tMax: 105, pMax: 15,
+                good: 'Çapaksız ±0.02 mm kanal işleme, çok düşük ısı iletimi, nem çekmez; en yüksek teorik verim.',
+                bad: 'Talaşlı imalat ve hassas CNC erişimi gerektirir.'
+            },
+            'poliamid': {
+                name: 'Poliamid PA6 / Kestamid (CNC)', k: 0.25, eps: 0.8, mfg: 'cnc_pa6',
+                tMin: -40, tMax: 100, pMax: 12,
+                good: 'Düşük ısı iletimi, yüksek darbe dayanımı; literatürde yüksek performanslı polimer gövde.',
+                bad: 'Nem emme ve tornada esneme eğilimi yüzünden Delrin kadar keskin çapaksız işlenmez.'
+            },
+            'pleksi': {
+                name: 'Pleksiglas PMMA (Hazır/CNC)', k: 0.20, eps: 0.4, mfg: 'cnc_pmma',
+                tMin: -40, tMax: 80, pMax: 8,
+                good: 'Cam pürüzsüzlüğünde iç yüzey, şeffaf akış gözlemi ve çok düşük ısı iletimi.',
+                bad: 'Gevrek yapı (1 mm nozul köşelerinde mikro çapak/çatlak) ve hazır borularda çap ovalitesi; >80°C yumuşar.'
+            },
+            'teflon': {
+                name: 'Teflon PTFE (CNC)', k: 0.25, eps: 0.6, mfg: 'cnc_ptfe',
+                tMin: -200, tMax: 260, pMax: 10,
+                good: '260°C dayanım, en düşük sürtünme ve mükemmel ısıl yalıtım.',
+                bad: 'Yumuşak ve sünmeye (creep) yatkındır; basınç altında ince nozul dudakları ve dişler tolerans kaybeder.'
+            },
+            'paslanmaz': {
+                name: 'Paslanmaz Çelik AISI 304 (CNC)', k: 15.0, eps: 1.5, mfg: 'cnc',
+                tMin: -196, tMax: 800, pMax: 40,
+                good: '±0.02 mm hassas işleme, 40 bar dayanım ve metaller içinde en düşük ısı iletimi (k=15).',
+                bad: 'CNC işleme maliyeti yüksek; polimerlere göre hafif eksenel ısı iletim kaybı.'
+            },
+            'pirinc': {
+                name: 'Pirinç MS58 (CNC)', k: 109.0, eps: 0.8, mfg: 'cnc',
+                tMin: -100, tMax: 300, pMax: 30,
+                good: 'İnce nozul yarıkları ve hassas valf dişi işlemek için en kolay işlenen metal.',
+                bad: 'Yüksek ısı iletimi (k=109) sürekli çalışmada sıcak-soğuk arası ısı taşır; gövdeden çok halka için uygundur.'
+            },
+            'aluminyum': {
+                name: 'Alüminyum 6061-T6 (CNC)', k: 205.0, eps: 1.8, mfg: 'cnc',
+                tMin: -100, tMax: 250, pMax: 25,
+                good: 'Hafif, korozyona dirençli, hızlı ve pürüzsüz CNC işleme.',
+                bad: 'Çok yüksek ısı iletimi (k=205) eksenel termal kısa devre yaparak sürekli verimi belirgin düşürür.'
+            }
+        };
+
+        const expPoints = [
+            { name: 'v1 Atölye (4.5 bar, 12 mm², 0.5D)', mu: 0.45, tc: 4.2, th: 34.9, dt: 30.7, qc: 82, insulated: false },
+            { name: 'v2 Fabrika (Düz, 12 mm², 4N, 0.4D)', mu: 0.24, tc: -11.3, th: 29.0, dt: 40.3, qc: null, insulated: false },
+            { name: 'v3 Fabrika 12 mm² — Yalıtımsız Soğuk (Konik 2°, 6N, 0.5D)', mu: 0.26, tc: -14.0, th: null, dt: null, qc: null, insulated: false },
+            { name: 'v3 Fabrika 12 mm² — Yalıtımsız Sıcak (Konik 2°, 6N, 0.5D)', mu: 0.72, tc: 4.0, th: 50.0, dt: 46.0, qc: null, insulated: false },
+            { name: 'v3 Fabrika 8 mm² — Yalıtımlı Soğuk (Konik 2°, 6N, 0.5D)', mu: 0.26, tc: -20.0, th: null, dt: null, qc: null, insulated: true },
+            { name: 'v3 Fabrika 8 mm² — Yalıtımlı Sıcak (Konik 2°, 6N, 0.5D)', mu: 0.72, tc: 4.0, th: 60.0, dt: 56.0, qc: null, insulated: true }
+        ];
+
+        window.simTc = -2;
+        window.simTh = 30;
+        window.simDeltaTc = 22;
+        window.simDeltaTh = 10;
+        window.simConeAngle = 2.0;
+        window.simValveAngle = 40.0;
+        window.simDcRatio = 0.50;
+        window.isInsulated = false;
+        window.targetMu = 0.26;
+        window.globalSpeedMultiplier = 1.0;
+        window.chartMode = 'tc';
+
+        function formatTemp(val, decimals = 1) {
+            let clean = Math.abs(val) < 0.05 ? 0 : val;
+            return clean.toFixed(decimals);
+        }
+
+        function setOptimumMarker(id, min, max, optVal) {
+            let el = document.getElementById(id);
+            if (!el) return;
+            let pct = Math.max(0, Math.min(1, (optVal - min) / (max - min)));
+            let pxOffset = 6.5 - (pct * 13);
+            el.style.left = `calc(${(pct * 100).toFixed(2)}% + ${pxOffset.toFixed(2)}px)`;
+        }
+
+        function clearPresetHighlight() {
+            ['8', '12', 'v2'].forEach(sz => {
+                let b = document.getElementById('btn-pre-' + sz);
+                if (b) b.className = 'q-btn';
+            });
+        }
+
+        function syncTankFromSlider() {
+            const val = document.getElementById('slider-tank').value;
+            document.getElementById('num-tank').value = val;
+            updateSimulation();
+        }
+
+        function syncTankFromNum() {
+            let val = parseFloat(document.getElementById('num-tank').value);
+            if (isNaN(val) || val < 1) return;
+            const clampedSlider = Math.max(10, Math.min(500, val));
+            document.getElementById('slider-tank').value = clampedSlider;
+            updateSimulation();
+        }
+
+        function toggleTankInf() {
+            const isInf = document.getElementById('chk-tank-inf').checked;
+            document.getElementById('slider-tank').disabled = isInf;
+            document.getElementById('num-tank').disabled = isInf;
+            document.getElementById('val-tank-pstart').disabled = isInf;
+            updateSimulation();
+        }
+
+        function setChartMode(mode) {
+            window.chartMode = mode;
+            ['tc', 'th', 'qc', 'dt'].forEach(m => {
+                document.getElementById('tab-' + m).className = 'chart-tab' + (m === mode ? ' active-' + m : '');
+            });
+            updateSimulation();
+        }
+
+        function resetCAD() {
+            ['cad-body', 'cad-valve', 'cad-cold', 'cad-chamber', 'cad-insulation'].forEach(id => {
+                let el = document.getElementById(id);
+                if (el) { el.style.filter = 'none'; }
+            });
+        }
+
+        function highlightCAD(param) {
+            resetCAD();
+            let map = {
+                'dia': ['cad-body', 'drop-shadow(0 0 6px #00e5ff)'],
+                'ld': ['cad-body', 'drop-shadow(0 0 6px #00e5ff)'],
+                'roughness': ['cad-body', 'drop-shadow(0 0 6px #00e5ff)'],
+                'cone': ['cad-body', 'drop-shadow(0 0 7px #fbbf24)'],
+                'insulation': [window.isInsulated ? 'cad-insulation' : 'cad-body', 'drop-shadow(0 0 7px #fbbf24)'],
+                'mu': ['cad-valve', 'drop-shadow(0 0 7px #ff3366)'],
+                'angle': ['cad-valve', 'drop-shadow(0 0 7px #ff3366)'],
+                'dc': ['cad-cold', 'drop-shadow(0 0 7px #00e5ff)'],
+                'chamber': ['cad-chamber', 'drop-shadow(0 0 7px #4ade80)']
+            };
+            if (map[param]) {
+                let el = document.getElementById(map[param][0]);
+                if (el) { el.style.filter = map[param][1]; }
+            }
+        }
+
+        function updateMaterialCard(mat, mfg, Pi_gauge, Tc_C, Th_C) {
+            document.getElementById('val-mat-k').innerText = `k: ${mat.k.toFixed(2)} | Cd: ${mfg.Cd.toFixed(2)}`;
+            document.getElementById('mat-limit-summary').innerText = `${mat.tMin}..+${mat.tMax}°C | ${mat.pMax} bar`;
+            document.getElementById('mat-info-good').innerText = mat.good;
+            document.getElementById('mat-info-bad').innerText = mat.bad;
+
+            let statusEl = document.getElementById('mat-info-status');
+            let warns = [];
+            if (Th_C > mat.tMax) warns.push(`Sıcak çıkış (${formatTemp(Th_C,0)}°C > +${mat.tMax}°C) yumuşama sınırında!`);
+            if (Tc_C < mat.tMin) warns.push(`Soğuk çıkış (${formatTemp(Tc_C,0)}°C < ${mat.tMin}°C) alt sınırda!`);
+            if (Pi_gauge > mat.pMax) warns.push(`Giriş basıncı (${Pi_gauge.toFixed(1)} > ${mat.pMax} bar(g)) yüksek!`);
+
+            if (warns.length > 0) {
+                statusEl.className = 'mat-status status-warn';
+                statusEl.innerText = '⚠️ ' + warns[0];
+            } else {
+                statusEl.className = 'mat-status status-ok';
+                statusEl.innerText = `✅ Şartlar (${formatTemp(Tc_C,0)}°C / +${formatTemp(Th_C,0)}°C, ${Pi_gauge.toFixed(1)} bar(g)) malzeme sınırları içinde.`;
+            }
+        }
+
+        function onMaterialChange() {
+            let mat = materialProps[document.getElementById('val-material').value];
+            document.getElementById('slider-roughness').value = mat.eps;
+            document.getElementById('val-roughness').innerText = mat.eps.toFixed(1) + ' μm';
+            updateSimulation();
+        }
+
+        function updateSVGGeometry(D_val, LD_val, dc_ratio, beta_val, angle_val, D2_val, mu_val, insulated = false) {
+            const cy = 132.0;
+            const svg_D = Math.max(22.0, Math.min(58.0, 18.0 + (D_val / 30.0) * 40.0));
+            const leftHalfH = svg_D / 2.0;
+            const svg_L = Math.max(185.0, Math.min(395.0, 155.0 + (LD_val / 45.0) * 240.0));
+
+            const startX = 210.0;
+            const endX = startX + svg_L;
+            const flarePx = Math.min(20.0, svg_L * Math.tan((beta_val / 2.0) * Math.PI / 180.0) * 2.1);
+            const rightHalfH = Math.min(44.0, leftHalfH + flarePx);
+            const wallT = 7.5;
+            const flangeH = Math.max(50.0, rightHalfH + 17.0);
+
+            // --- 1. SOĞUK PLAKA (Düz silindirik orifis + spigot) ---
+            const throatHalfH = Math.max(4.5, leftHalfH * dc_ratio);
+            const plateLeft = 126.0, plateFace = 148.0, spigotEnd = 194.0;
+            const spigotOutH = leftHalfH + 7.0;
+            document.getElementById('cad-cold-top').setAttribute('points',
+                `${plateLeft},${cy - flangeH} ${plateFace},${cy - flangeH} ${plateFace},${cy - spigotOutH} ${spigotEnd},${cy - spigotOutH} ${spigotEnd},${cy - throatHalfH} ${plateLeft},${cy - throatHalfH}`);
+            document.getElementById('cad-cold-bot').setAttribute('points',
+                `${plateLeft},${cy + flangeH} ${plateFace},${cy + flangeH} ${plateFace},${cy + spigotOutH} ${spigotEnd},${cy + spigotOutH} ${spigotEnd},${cy + throatHalfH} ${plateLeft},${cy + throatHalfH}`);
+            document.getElementById('cad-orifice-cav').setAttribute('points',
+                `${plateLeft},${cy - throatHalfH} ${spigotEnd},${cy - throatHalfH} ${spigotEnd},${cy + throatHalfH} ${plateLeft},${cy + throatHalfH}`);
+
+            document.getElementById('cad-cold-bolt-t').setAttribute('y', cy - flangeH + 6);
+            document.getElementById('cad-cold-bolt-b').setAttribute('y', cy + flangeH - 16);
+
+            document.getElementById('dim-dc-line').setAttribute('y1', cy - throatHalfH + 1);
+            document.getElementById('dim-dc-line').setAttribute('y2', cy + throatHalfH - 1);
+            document.getElementById('dim-dc-txt').setAttribute('y', cy + 1);
+
+            // --- 2. HALKA C (6 daralan nozul + plenum + barb) ---
+            document.getElementById('cad-ring-top').setAttribute('d',
+                `M ${plateFace},${cy - flangeH} L ${startX},${cy - flangeH} L ${startX},${cy - leftHalfH} L ${spigotEnd},${cy - leftHalfH} L ${spigotEnd},${cy - spigotOutH} L ${plateFace},${cy - spigotOutH} Z`);
+            document.getElementById('cad-ring-bot').setAttribute('d',
+                `M ${plateFace},${cy + flangeH} L ${startX},${cy + flangeH} L ${startX},${cy + leftHalfH} L ${spigotEnd},${cy + leftHalfH} L ${spigotEnd},${cy + spigotOutH} L ${plateFace},${cy + spigotOutH} Z`);
+
+            const plenumTopY = cy - flangeH + 16;
+            const plenumBotY = cy + flangeH - 25;
+            document.getElementById('cad-plenum-top').setAttribute('y', plenumTopY);
+            document.getElementById('cad-plenum-bot').setAttribute('y', plenumBotY);
+            const nozSlotH = Math.max(4, (cy - leftHalfH) - (plenumTopY + 9));
+            document.getElementById('cad-noz-slot-t').setAttribute('y', plenumTopY + 9);
+            document.getElementById('cad-noz-slot-t').setAttribute('height', nozSlotH);
+            document.getElementById('cad-noz-slot-b').setAttribute('y', cy + leftHalfH);
+            document.getElementById('cad-noz-slot-b').setAttribute('height', nozSlotH);
+
+            document.getElementById('or-c1-t').setAttribute('cy', cy - flangeH + 9);
+            document.getElementById('or-c1-b').setAttribute('cy', cy + flangeH - 9);
+            document.getElementById('or-c2-t').setAttribute('cy', cy - flangeH + 9);
+            document.getElementById('or-c2-b').setAttribute('cy', cy + flangeH - 9);
+
+            // --- 3. KONİK ANA GÖVDE (FLANŞLI ÜST & ALT DUVAR KESİTİ) ---
+            const flW = 14.0, tapW = 36.0;
+            const bodyTopPts = `${startX},${cy - flangeH} ${startX + flW},${cy - flangeH} ${startX + tapW},${cy - leftHalfH - wallT} ${endX - tapW},${cy - rightHalfH - wallT} ${endX - flW},${cy - flangeH} ${endX},${cy - flangeH} ${endX},${cy - rightHalfH} ${startX},${cy - leftHalfH}`;
+            const bodyBotPts = `${startX},${cy + flangeH} ${startX + flW},${cy + flangeH} ${startX + tapW},${cy + leftHalfH + wallT} ${endX - tapW},${cy + rightHalfH + wallT} ${endX - flW},${cy + flangeH} ${endX},${cy + flangeH} ${endX},${cy + rightHalfH} ${startX},${cy + leftHalfH}`;
+            document.getElementById('cad-body-top').setAttribute('points', bodyTopPts);
+            document.getElementById('cad-body-bot').setAttribute('points', bodyBotPts);
+            document.getElementById('cad-bore-cav').setAttribute('points',
+                `${startX},${cy - leftHalfH} ${endX},${cy - rightHalfH} ${endX},${cy + rightHalfH} ${startX},${cy + leftHalfH}`);
+
+            // Dış boru yalıtım ceketi (flanş geçişleri arasındaki ana gövdeyi sarar)
+            const insulG = document.getElementById('cad-insulation');
+            if (insulated) {
+                const insX1 = startX + tapW - 2.0;
+                const insX2 = endX - tapW + 2.0;
+                const insT = 9.5;
+                const topInL = cy - leftHalfH - wallT;
+                const topInR = cy - rightHalfH - wallT;
+                const botInL = cy + leftHalfH + wallT;
+                const botInR = cy + rightHalfH + wallT;
+                const insTopPts = `${insX1.toFixed(1)},${topInL.toFixed(1)} ${insX1.toFixed(1)},${(topInL - insT).toFixed(1)} ${insX2.toFixed(1)},${(topInR - insT).toFixed(1)} ${insX2.toFixed(1)},${topInR.toFixed(1)}`;
+                const insBotPts = `${insX1.toFixed(1)},${botInL.toFixed(1)} ${insX2.toFixed(1)},${botInR.toFixed(1)} ${insX2.toFixed(1)},${(botInR + insT).toFixed(1)} ${insX1.toFixed(1)},${(botInL + insT).toFixed(1)}`;
+                document.getElementById('cad-insul-top').setAttribute('points', insTopPts);
+                document.getElementById('cad-insul-top-hatch').setAttribute('points', insTopPts);
+                document.getElementById('cad-insul-bot').setAttribute('points', insBotPts);
+                document.getElementById('cad-insul-bot-hatch').setAttribute('points', insBotPts);
+                const midX = (insX1 + insX2) / 2.0;
+                const midTopY = ((topInL + topInR) / 2.0) - insT - 19.0;
+                document.getElementById('cad-insul-tag-bg').setAttribute('x', (midX - 36).toFixed(1));
+                document.getElementById('cad-insul-tag-bg').setAttribute('y', midTopY.toFixed(1));
+                document.getElementById('cad-insul-tag-txt').setAttribute('x', midX.toFixed(1));
+                document.getElementById('cad-insul-tag-txt').setAttribute('y', (midTopY + 10.2).toFixed(1));
+                insulG.style.display = 'inline';
+            } else {
+                insulG.style.display = 'none';
+            }
+
+            // Sıcak flanş O-ringi + Ø3 pimler
+            document.getElementById('or-h-t').setAttribute('cx', endX);
+            document.getElementById('or-h-t').setAttribute('cy', cy - flangeH + 11);
+            document.getElementById('or-h-b').setAttribute('cx', endX);
+            document.getElementById('or-h-b').setAttribute('cy', cy + flangeH - 11);
+            document.getElementById('pin-h-t').setAttribute('x', endX - 2);
+            document.getElementById('pin-h-t').setAttribute('y', cy - flangeH + 2);
+            document.getElementById('pin-h-b').setAttribute('x', endX - 2);
+            document.getElementById('pin-h-b').setAttribute('y', cy + flangeH - 6.5);
+
+            // --- 4. VALF C GÖVDESİ (Ø22 HAZNE + TEK Ø11 ALTTAN EGZOZ + GÖMÜLÜ BOYUN) ---
+            const chStartX = endX + 10.0;
+            const chEndX = endX + 80.0;
+            const vhEndX = endX + 88.0;
+            const neckEndX = vhEndX + 124.0;
+            const chHalfH = Math.max(30.0, rightHalfH + 11.0);
+            const vhHalfH = Math.max(flangeH, chHalfH + 14.0);
+            const neckHalfH = 22.0;
+            const shaftHalfH = 7.0;
+            const exhLeft = endX + 30.0, exhRight = endX + 52.0, exhBotY = cy + vhHalfH + 15.0;
+
+            // Hazne tavanı düz (r<=8, tıpa tam oturur), sadece dış köşede 45° pah (v3 CAD ile birebir)
+            const chFlatX = chEndX - 4.0;
+            const chChamfY = Math.max(shaftHalfH + 10.0, chHalfH - 10.0);
+            document.getElementById('cad-vh-top').setAttribute('points',
+                `${endX},${cy - vhHalfH} ${vhEndX},${cy - vhHalfH} ${vhEndX},${cy - neckHalfH} ${neckEndX},${cy - neckHalfH} ${neckEndX},${cy - shaftHalfH - 1.5} ${chFlatX},${cy - shaftHalfH - 1.5} ${chFlatX},${cy - chChamfY} ${chEndX - 12},${cy - chHalfH} ${chStartX},${cy - chHalfH} ${endX},${cy - rightHalfH - 3}`);
+            document.getElementById('cad-vh-bot-l').setAttribute('points',
+                `${endX},${cy + rightHalfH + 3} ${chStartX},${cy + chHalfH} ${exhLeft},${cy + chHalfH} ${exhLeft},${exhBotY} ${exhLeft - 7},${exhBotY} ${exhLeft - 7},${cy + vhHalfH} ${endX},${cy + vhHalfH}`);
+            document.getElementById('cad-vh-bot-r').setAttribute('points',
+                `${exhRight},${exhBotY} ${exhRight},${cy + chHalfH} ${chEndX - 12},${cy + chHalfH} ${chFlatX},${cy + chChamfY} ${chFlatX},${cy + shaftHalfH + 1.5} ${neckEndX},${cy + shaftHalfH + 1.5} ${neckEndX},${cy + neckHalfH} ${vhEndX},${cy + neckHalfH} ${vhEndX},${cy + vhHalfH} ${exhRight + 7},${cy + vhHalfH} ${exhRight + 7},${exhBotY}`);
+
+            document.getElementById('cad-vh-bolt-t').setAttribute('x', vhEndX);
+            document.getElementById('cad-vh-bolt-t').setAttribute('y', cy - vhHalfH + 7);
+            document.getElementById('cad-vh-bolt-b').setAttribute('x', vhEndX);
+            document.getElementById('cad-vh-bolt-b').setAttribute('y', cy + vhHalfH - 15);
+
+            const exhMidX = (exhLeft + exhRight) / 2.0;
+
+            // Mil O-ringi (8×1.5 — ön boyunda düz şaftta) + Çelik M8×1 somun (arka boyunda)
+            document.getElementById('or-shaft-t').setAttribute('cx', vhEndX + 8);
+            document.getElementById('or-shaft-t').setAttribute('cy', cy - shaftHalfH - 2.2);
+            document.getElementById('or-shaft-b').setAttribute('cx', vhEndX + 8);
+            document.getElementById('or-shaft-b').setAttribute('cy', cy + shaftHalfH + 2.2);
+
+            const nutX = neckEndX - 42;
+            document.getElementById('cad-nut-t').setAttribute('x', nutX);
+            document.getElementById('cad-nut-t').setAttribute('y', cy - shaftHalfH - 9);
+            document.getElementById('cad-nut-b').setAttribute('x', nutX);
+            document.getElementById('cad-nut-b').setAttribute('y', cy + shaftHalfH + 1);
+
+            // Boyun tur ölçeği (0-1-2-3 çizgileri — topuz geriye açıldıkça görünür olur)
+            const scaleG = document.getElementById('cad-neck-scale');
+            let scaleHTML = '';
+            for (let t = 0; t <= 4; t++) {
+                let tx = neckEndX - 28 + t * 6.5;
+                scaleHTML += `<line x1="${tx.toFixed(1)}" y1="${(cy - neckHalfH).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(cy - neckHalfH + 6).toFixed(1)}" />`;
+            }
+            scaleG.innerHTML = scaleHTML;
+
+            // --- 5. HAREKETLİ VALF TAKIMI (μ DEĞİŞTİKÇE BELİRGİN STROK + AÇIKLIK ARALIĞI + DÖNEN TOPUZ) ---
+            const openFrac = Math.max(0.0, Math.min(1.0, (0.95 - mu_val) / 0.90));
+            const dx = openFrac * 26.0; // mu=0.95 kapalı (dx=0), mu=0.05 tam açık (dx=26 px)
+
+            // Şematik en-boy oranına göre ölçekli koni boyu (90° küt → 15° sivri iğne, abartısız orantı)
+            const halfRad = Math.max(7.5, Math.min(45.0, angle_val / 2.0)) * Math.PI / 180.0;
+            const coneBaseHalfH = rightHalfH + 3.5;
+            const cotVal = 1.0 / Math.tan(halfRad);
+            const uCone = Math.pow(Math.max(0.0, Math.min(1.0, (cotVal - 1.0) / 6.59575)), 0.62);
+            const minSvgLen = Math.max(13.0, coneBaseHalfH * 0.62);
+            const maxSvgLen = Math.min(64.0, svg_L * 0.30, coneBaseHalfH * 2.85);
+            const coneLen = minSvgLen + (maxSvgLen - minSvgLen) * uCone;
+            const effSvgHalfRad = Math.atan2(coneBaseHalfH, coneLen);
+            const baseOffset = Math.min(12.0, 3.5 / Math.tan(effSvgHalfRad));
+            const coneBaseX = endX + baseOffset + dx;
+            const coneTipX = coneBaseX - coneLen;
+            const cupHalfH = Math.min(chHalfH - 5.5, Math.max(20.0, rightHalfH - 1.0));
+            const cupNeckX = coneBaseX + 6.0;
+            const cupEndX = coneBaseX + 30.0;
+
+            // Canlı sıcak akış geçidi vurgusu (sadece dış çeperdeki halka açıklığı ince şerit olarak gösterir)
+            const gapGroup = document.getElementById('cad-valve-gap');
+            if (dx > 0.6) {
+                const xConeAtBoreY = Math.min(coneBaseX, coneTipX + rightHalfH / Math.tan(effSvgHalfRad));
+                const rawConeYAtEndX = (endX - coneTipX) * Math.tan(effSvgHalfRad);
+                const innerBandY = Math.max(rightHalfH * 0.45, Math.min(rightHalfH - 0.8, rawConeYAtEndX));
+                const xConeAtInner = Math.max(endX, Math.min(coneBaseX, coneTipX + innerBandY / Math.tan(effSvgHalfRad)));
+                const gapTopPts = `${endX.toFixed(1)},${(cy - rightHalfH).toFixed(1)} ${xConeAtBoreY.toFixed(1)},${(cy - rightHalfH).toFixed(1)} ${xConeAtInner.toFixed(1)},${(cy - innerBandY).toFixed(1)} ${endX.toFixed(1)},${(cy - innerBandY).toFixed(1)}`;
+                const gapBotPts = `${endX.toFixed(1)},${(cy + rightHalfH).toFixed(1)} ${xConeAtBoreY.toFixed(1)},${(cy + rightHalfH).toFixed(1)} ${xConeAtInner.toFixed(1)},${(cy + innerBandY).toFixed(1)} ${endX.toFixed(1)},${(cy + innerBandY).toFixed(1)}`;
+                document.getElementById('cad-gap-top').setAttribute('points', gapTopPts);
+                document.getElementById('cad-gap-bot').setAttribute('points', gapBotPts);
+                gapGroup.style.display = 'inline';
+            } else {
+                gapGroup.style.display = 'none';
+            }
+
+            // Mor Koni + Kap (ucu sola bakan gerçek kesit profili, uçta ufak R0.8 yuvarlatma)
+            const conePts = `${coneTipX.toFixed(1)},${(cy - 1.1).toFixed(1)} ${coneBaseX.toFixed(1)},${(cy - coneBaseHalfH).toFixed(1)} ${cupNeckX.toFixed(1)},${(cy - cupHalfH).toFixed(1)} ${cupEndX.toFixed(1)},${(cy - cupHalfH).toFixed(1)} ${cupEndX.toFixed(1)},${(cy + cupHalfH).toFixed(1)} ${cupNeckX.toFixed(1)},${(cy + cupHalfH).toFixed(1)} ${coneBaseX.toFixed(1)},${(cy + coneBaseHalfH).toFixed(1)} ${coneTipX.toFixed(1)},${(cy + 1.1).toFixed(1)}`;
+            document.getElementById('cad-cone-poly').setAttribute('points', conePts);
+
+            // Altıgen cıvata başı + düz şaft + dişli uç
+            const boltHeadL = cupNeckX + 4.0;
+            const boltHeadR = boltHeadL + 11.0;
+            const boltHeadH = Math.min(cupHalfH - 3.5, 13.5);
+            const knobStartX = neckEndX - 30.0 + dx;
+            const boltEndX = knobStartX + 36.0;
+            const boltPts = `${boltHeadL.toFixed(1)},${(cy - boltHeadH).toFixed(1)} ${boltHeadR.toFixed(1)},${(cy - boltHeadH).toFixed(1)} ${boltHeadR.toFixed(1)},${(cy - shaftHalfH).toFixed(1)} ${boltEndX.toFixed(1)},${(cy - shaftHalfH).toFixed(1)} ${boltEndX.toFixed(1)},${(cy + shaftHalfH).toFixed(1)} ${boltHeadR.toFixed(1)},${(cy + shaftHalfH).toFixed(1)} ${boltHeadR.toFixed(1)},${(cy + boltHeadH).toFixed(1)} ${boltHeadL.toFixed(1)},${(cy + boltHeadH).toFixed(1)}`;
+            document.getElementById('cad-bolt-shaft').setAttribute('points', boltPts);
+
+            // Amber/Altın Dayanak Tıpası (cıvata başı üstünde, hazne tavanına doğru)
+            const stopW = Math.max(10.0, cupEndX - boltHeadR + 3.0);
+            const stopH = Math.max(4.5, boltHeadH - shaftHalfH - 0.5);
+            document.getElementById('cad-stopper-t').setAttribute('x', boltHeadR);
+            document.getElementById('cad-stopper-t').setAttribute('y', cy - shaftHalfH - stopH - 0.5);
+            document.getElementById('cad-stopper-t').setAttribute('width', stopW);
+            document.getElementById('cad-stopper-t').setAttribute('height', stopH);
+            document.getElementById('cad-stopper-b').setAttribute('x', boltHeadR);
+            document.getElementById('cad-stopper-b').setAttribute('y', cy + shaftHalfH + 0.5);
+            document.getElementById('cad-stopper-b').setAttribute('width', stopW);
+            document.getElementById('cad-stopper-b').setAttribute('height', stopH);
+
+            // Mor Tırtıllı Topuz (eteği boyun ölçeğini örter/açar, tırtıllar vida dönüşü gibi kayar)
+            const knobEndX = knobStartX + 52.0;
+            const knobOuterH = 34.0;
+            const skirtInX = knobStartX + 18.0;
+            const skirtInH = neckHalfH + 2.5;
+            document.getElementById('cad-knob-body').setAttribute('d',
+                `M ${knobStartX},${cy - knobOuterH} L ${knobEndX},${cy - knobOuterH} L ${knobEndX},${cy + knobOuterH} L ${knobStartX},${cy + knobOuterH} L ${knobStartX},${cy + skirtInH} L ${skirtInX},${cy + skirtInH} L ${skirtInX},${cy - skirtInH} L ${knobStartX},${cy - skirtInH} Z`);
+            let ribsHTML = '';
+            const ribPhase = (openFrac * 30.0) % 6.0;
+            for (let ry = -knobOuterH + 3 + ribPhase; ry < knobOuterH - 2; ry += 6) {
+                ribsHTML += `<line x1="${(knobStartX + 2).toFixed(1)}" y1="${(cy + ry).toFixed(1)}" x2="${(knobEndX - 2).toFixed(1)}" y2="${(cy + ry).toFixed(1)}" />`;
+            }
+            document.getElementById('cad-knob-ribs').innerHTML = ribsHTML;
+
+            // --- 6. ÖLÇÜLENDİRME & ANOTASYONLAR ---
+            const real_L = D_val * LD_val;
+            document.getElementById('cad-centerline').setAttribute('x2', knobEndX + 14);
+            document.getElementById('dim-l-line').setAttribute('x1', startX + 3);
+            document.getElementById('dim-l-line').setAttribute('x2', endX - 3);
+            document.getElementById('dim-l-t1').setAttribute('x1', startX);
+            document.getElementById('dim-l-t2').setAttribute('x1', endX);
+            document.getElementById('dim-l-t2').setAttribute('x2', endX);
+            const lSuffix = beta_val > 0 ? `, β=${beta_val.toFixed(1)}°` : ', Silindirik';
+            document.getElementById('dim-l-text').setAttribute('x', startX + svg_L / 2);
+            document.getElementById('dim-l-text').textContent = `L = ${real_L.toFixed(0)} mm (L/D=${LD_val}${lSuffix})`;
+
+            const dimDx = startX + 46;
+            document.getElementById('dim-d-line').setAttribute('x1', dimDx);
+            document.getElementById('dim-d-line').setAttribute('x2', dimDx);
+            document.getElementById('dim-d-line').setAttribute('y1', cy - leftHalfH + 2);
+            document.getElementById('dim-d-line').setAttribute('y2', cy + leftHalfH - 2);
+            document.getElementById('dim-d-text').setAttribute('x', dimDx + 8);
+            document.getElementById('dim-d-text').textContent = `D₁: ${D_val.toFixed(1)}`;
+
+            document.getElementById('dim-d2-text').setAttribute('x', endX - 8);
+            document.getElementById('dim-d2-text').setAttribute('y', cy + flangeH + 17);
+            document.getElementById('dim-d2-text').textContent = `D₂: ${D2_val.toFixed(1)} mm`;
+
+            // Koni ucunda θ açı yayı (çizilen koni kenarlarına tam oturur)
+            const rArc = Math.min(22.0, coneLen * 0.62);
+            const ax1 = coneTipX + rArc * Math.cos(effSvgHalfRad);
+            const ay1 = cy - rArc * Math.sin(effSvgHalfRad);
+            const ay2 = cy + rArc * Math.sin(effSvgHalfRad);
+            document.getElementById('cad-angle-ref').setAttribute('x1', coneTipX - 10);
+            document.getElementById('cad-angle-ref').setAttribute('y1', cy);
+            document.getElementById('cad-angle-ref').setAttribute('x2', coneTipX + rArc + 6);
+            document.getElementById('cad-angle-ref').setAttribute('y2', cy);
+            document.getElementById('cad-angle-arc').setAttribute('d',
+                `M ${ax1.toFixed(1)},${ay1.toFixed(1)} A ${rArc.toFixed(1)} ${rArc.toFixed(1)} 0 0 1 ${ax1.toFixed(1)},${ay2.toFixed(1)}`);
+            document.getElementById('cad-angle-text').setAttribute('x', coneTipX - 13);
+            document.getElementById('cad-angle-text').setAttribute('y', cy - 6);
+            document.getElementById('cad-angle-text').textContent = `${angle_val.toFixed(0)}°`;
+
+            // Sıcak Egzoz oku ve etiketi
+            document.getElementById('hot-out-arrow').setAttribute('d',
+                `M ${exhMidX.toFixed(1)},${(exhBotY + 2).toFixed(1)} L ${exhMidX.toFixed(1)},${(exhBotY + 25).toFixed(1)}`);
+            document.getElementById('cad-valve-text').setAttribute('x', exhRight + 10);
+            document.getElementById('cad-valve-text').setAttribute('y', exhBotY + 11);
+            document.getElementById('cad-val-th').setAttribute('x', exhRight + 10);
+            document.getElementById('cad-val-th').setAttribute('y', exhBotY + 27);
+
+            const estTurn = (openFrac * 1.4).toFixed(2);
+            document.getElementById('cad-valve-pos').setAttribute('x', (vhEndX + knobEndX) / 2.0);
+            document.getElementById('cad-valve-pos').setAttribute('y', cy + knobOuterH + 18);
+            document.getElementById('cad-valve-pos').textContent = `Valf C · ~${estTurn} tur (μ=${mu_val.toFixed(2)})`;
+        }
+
+        // CANLI AKIŞ ANİMASYONU (v3 KONİK GÖVDE + DÜZ SOĞUK ORİFİS + TEK EGZOZLU VALF C)
+        const canvasFlow = document.getElementById('flowCanvas');
+        const ctxFlow = canvasFlow.getContext('2d');
+        let particles = [], cW = 400, cH = 200, cY = 100, R = 28, inX = 115, inW = 24, hotEndX = 290;
+
+        function resizeCanvas() {
+            canvasFlow.width = canvasFlow.parentElement.clientWidth;
+            canvasFlow.height = canvasFlow.parentElement.clientHeight;
+            cW = canvasFlow.width; cH = canvasFlow.height; cY = cH / 2;
+            R = Math.min(cH * 0.19, 26);
+            inX = Math.max(76, cW * 0.24);
+            inW = 22;
+            hotEndX = cW - Math.max(110, cW * 0.24);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        window.animValveDx = 17.0;
+        window.animValveAngle = 40.0;
+
+        function getFlowGeom() {
+            const flareAnim = Math.min(15, window.simConeAngle * 2.5);
+            const R_right = R + flareAnim;
+            const throatR = Math.max(5.5, R * window.simDcRatio);
+            const openFrac = Math.max(0.0, Math.min(1.0, (0.95 - window.targetMu) / 0.90));
+            const targetDx = openFrac * 24.0;
+            window.animValveDx += (targetDx - window.animValveDx) * 0.22;
+            window.animValveAngle += (window.simValveAngle - window.animValveAngle) * 0.25;
+            const dx = window.animValveDx;
+
+            // Şematik en-boy oranına göre ölçekli koni boyu (90° küt → 15° sivri iğne, abartısız orantı)
+            const halfRad = Math.max(7.5, Math.min(45.0, window.animValveAngle / 2.0)) * Math.PI / 180.0;
+            const coneBaseR = R_right + 2.5;
+            const tubeLen = Math.max(120, hotEndX - inX);
+            const cotVal = 1.0 / Math.tan(halfRad);
+            const uCone = Math.pow(Math.max(0.0, Math.min(1.0, (cotVal - 1.0) / 6.59575)), 0.62);
+            const minConeLen = Math.max(16.0, coneBaseR * 0.58);
+            const maxConeLen = Math.min(tubeLen * 0.28, 76.0);
+            const coneLen = minConeLen + (maxConeLen - minConeLen) * uCone;
+
+            const coneBaseX = hotEndX + 3.0 + dx;
+            const coneTipX = coneBaseX - coneLen;
+            const effHalfRad = Math.atan2(coneBaseR, coneLen);
+            const chR = R_right + 13;
+            const chEndX = hotEndX + 58;
+            const exhX = hotEndX + 28;
+            const exhHalfW = 8;
+            return {
+                flareAnim, R_right, throatR, openFrac, dx,
+                coneBaseR, coneLen, coneBaseX, coneTipX, effHalfRad,
+                chR, chEndX, exhX, exhHalfW
+            };
+        }
+
+        function drawFlowHousing(g) {
+            const coldLeftX = 10;
+
+            // 1. Düz Silindirik Soğuk Orifis Çıkışı (mavi kontur)
+            ctxFlow.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+            ctxFlow.lineWidth = 2.2;
+            ctxFlow.beginPath();
+            ctxFlow.moveTo(coldLeftX, cY - g.throatR);
+            ctxFlow.lineTo(inX - 11, cY - g.throatR);
+            ctxFlow.lineTo(inX - 11, cY - R);
+            ctxFlow.moveTo(coldLeftX, cY + g.throatR);
+            ctxFlow.lineTo(inX - 11, cY + g.throatR);
+            ctxFlow.lineTo(inX - 11, cY + R);
+            ctxFlow.stroke();
+
+            // 2. Yeşil Halka C Giriş Bölgesi (alttan teğetsel giriş)
+            ctxFlow.strokeStyle = 'rgba(74, 222, 128, 0.72)';
+            ctxFlow.lineWidth = 2.2;
+            ctxFlow.beginPath();
+            ctxFlow.moveTo(inX - inW/2, cY + R + 34);
+            ctxFlow.lineTo(inX - inW/2, cY + R);
+            ctxFlow.moveTo(inX + inW/2, cY + R + 34);
+            ctxFlow.lineTo(inX + inW/2, cY + R);
+            ctxFlow.stroke();
+
+            // 3. Ana Konik Gövde Duvarları (+ Yalıtımlıysa Dış Termal Ceket)
+            if (window.isInsulated) {
+                const jX1 = inX + inW/2 + 4;
+                const jX2 = hotEndX - 4;
+                const prog1 = (jX1 - (inX - 11)) / Math.max(1, hotEndX - (inX - 11));
+                const prog2 = (jX2 - (inX - 11)) / Math.max(1, hotEndX - (inX - 11));
+                const rTop1 = R + g.flareAnim * prog1;
+                const rTop2 = R + g.flareAnim * prog2;
+                const jT = 8.5;
+
+                // Üst yalıtım ceketi
+                ctxFlow.fillStyle = 'rgba(217, 119, 6, 0.34)';
+                ctxFlow.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+                ctxFlow.lineWidth = 1.4;
+                ctxFlow.beginPath();
+                ctxFlow.moveTo(jX1, cY - rTop1 - 1.5);
+                ctxFlow.lineTo(jX1, cY - rTop1 - jT);
+                ctxFlow.lineTo(jX2, cY - rTop2 - jT);
+                ctxFlow.lineTo(jX2, cY - rTop2 - 1.5);
+                ctxFlow.closePath();
+                ctxFlow.fill();
+                ctxFlow.stroke();
+
+                // Alt yalıtım ceketi
+                ctxFlow.beginPath();
+                ctxFlow.moveTo(jX1, cY + rTop1 + 1.5);
+                ctxFlow.lineTo(jX2, cY + rTop2 + 1.5);
+                ctxFlow.lineTo(jX2, cY + rTop2 + jT);
+                ctxFlow.lineTo(jX1, cY + rTop1 + jT);
+                ctxFlow.closePath();
+                ctxFlow.fill();
+                ctxFlow.stroke();
+
+                // Ceket içi diyagonal yalıtım çizgileri
+                ctxFlow.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+                ctxFlow.lineWidth = 1;
+                const steps = Math.max(4, Math.floor((jX2 - jX1) / 14));
+                ctxFlow.beginPath();
+                for (let s = 1; s < steps; s++) {
+                    const fx = s / steps;
+                    const sx = jX1 + (jX2 - jX1) * fx;
+                    const sr = rTop1 + (rTop2 - rTop1) * fx;
+                    ctxFlow.moveTo(sx - 3, cY - sr - 2);
+                    ctxFlow.lineTo(sx + 3, cY - sr - jT + 0.5);
+                    ctxFlow.moveTo(sx - 3, cY + sr + 2);
+                    ctxFlow.lineTo(sx + 3, cY + sr + jT - 0.5);
+                }
+                ctxFlow.stroke();
+
+                // Mini yalıtım etiketi
+                ctxFlow.fillStyle = 'rgba(253, 230, 138, 0.92)';
+                ctxFlow.font = '700 9.5px monospace';
+                ctxFlow.textAlign = 'center';
+                ctxFlow.fillText('YALITIMLI', (jX1 + jX2) / 2, cY - ((rTop1 + rTop2) / 2) - jT - 4);
+            }
+
+            ctxFlow.strokeStyle = 'rgba(148, 163, 184, 0.78)';
+            ctxFlow.lineWidth = 2.6;
+            ctxFlow.lineJoin = 'round';
+            ctxFlow.beginPath();
+            ctxFlow.moveTo(inX - 11, cY - R);
+            ctxFlow.lineTo(hotEndX, cY - g.R_right);
+            ctxFlow.moveTo(inX + inW/2, cY + R);
+            ctxFlow.lineTo(hotEndX, cY + g.R_right);
+            ctxFlow.stroke();
+
+            // 4. Lacivert Valf C Haznesi (Ø22) + Tek Alttan Sıcak Egzoz (Ø11) + Gömülü Boyun
+            ctxFlow.strokeStyle = 'rgba(96, 165, 250, 0.65)';
+            ctxFlow.lineWidth = 2;
+            ctxFlow.beginPath();
+            // Üst hazne + boyun
+            ctxFlow.moveTo(hotEndX, cY - g.R_right);
+            ctxFlow.lineTo(hotEndX + 6, cY - g.chR);
+            ctxFlow.lineTo(g.chEndX, cY - g.chR);
+            ctxFlow.lineTo(g.chEndX + 6, cY - 12);
+            ctxFlow.lineTo(cW - 28, cY - 12);
+            // Alt hazne (solu) -> egzoz sol kenar
+            ctxFlow.moveTo(hotEndX, cY + g.R_right);
+            ctxFlow.lineTo(hotEndX + 6, cY + g.chR);
+            ctxFlow.lineTo(g.exhX - g.exhHalfW, cY + g.chR);
+            ctxFlow.lineTo(g.exhX - g.exhHalfW, cH - 4);
+            // Egzoz sağ kenar -> alt boyun
+            ctxFlow.moveTo(g.exhX + g.exhHalfW, cH - 4);
+            ctxFlow.lineTo(g.exhX + g.exhHalfW, cY + g.chR);
+            ctxFlow.lineTo(g.chEndX, cY + g.chR);
+            ctxFlow.lineTo(g.chEndX + 6, cY + 12);
+            ctxFlow.lineTo(cW - 28, cY + 12);
+            ctxFlow.stroke();
+
+            // Sıcak Egzoz etiketi (canvas içi, sağ altta)
+            ctxFlow.fillStyle = 'rgba(248, 113, 113, 0.92)';
+            ctxFlow.font = '700 10px Segoe UI';
+            ctxFlow.textAlign = 'left';
+            ctxFlow.fillText('↓ Sıcak Egzoz (Ø11)', g.exhX + g.exhHalfW + 5, cH - 8);
+        }
+
+        function drawFlowValve(g) {
+            // 5. Hareketli Koni + Kap + Mil + Topuz (parçacıkların ÜSTÜNDE opak katman — hiçbir nokta koni üstüne taşmaz!)
+            const cupEndX = g.coneBaseX + 18;
+            const cupR = Math.min(g.chR - 5, g.R_right - 1);
+            const knobX = Math.min(cW - 24, (cW - 48) + g.dx * 0.95);
+
+            // Çelik mil
+            ctxFlow.fillStyle = '#94a3b8';
+            ctxFlow.fillRect(cupEndX - 2, cY - 4, Math.max(6, (knobX + 8) - cupEndX), 8);
+
+            // Mor koni + kap (tam opak gövde)
+            ctxFlow.fillStyle = '#7c6bd1';
+            ctxFlow.strokeStyle = '#ddd6fe';
+            ctxFlow.lineWidth = 1.6;
+            ctxFlow.beginPath();
+            ctxFlow.moveTo(g.coneTipX, cY);
+            ctxFlow.lineTo(g.coneBaseX, cY - g.coneBaseR);
+            ctxFlow.lineTo(g.coneBaseX + 4, cY - cupR);
+            ctxFlow.lineTo(cupEndX, cY - cupR);
+            ctxFlow.lineTo(cupEndX, cY + cupR);
+            ctxFlow.lineTo(g.coneBaseX + 4, cY + cupR);
+            ctxFlow.lineTo(g.coneBaseX, cY + g.coneBaseR);
+            ctxFlow.closePath();
+            ctxFlow.fill();
+            ctxFlow.stroke();
+
+            // Koni tepe açısı (θ) göstergesi — açı değiştikçe yay ve değer anlık güncellenir
+            const arcR = Math.min(24, g.coneLen * 0.45);
+            ctxFlow.save();
+            ctxFlow.strokeStyle = 'rgba(255, 110, 145, 0.85)';
+            ctxFlow.lineWidth = 1.2;
+            ctxFlow.beginPath();
+            ctxFlow.arc(g.coneTipX, cY, arcR, -g.effHalfRad, g.effHalfRad);
+            ctxFlow.stroke();
+            ctxFlow.fillStyle = 'rgba(254, 205, 211, 0.95)';
+            ctxFlow.font = '700 9.5px monospace';
+            ctxFlow.textAlign = 'left';
+            ctxFlow.fillText(`${Math.round(window.simValveAngle)}°`, g.coneTipX + arcR + 4, cY + 3.2);
+            ctxFlow.restore();
+
+            // Mor Topuz (sağ uçta μ ile belirgin biçimde ileri-geri hareket eder)
+            ctxFlow.fillStyle = '#7c6bd1';
+            ctxFlow.strokeStyle = '#ddd6fe';
+            ctxFlow.lineWidth = 1.4;
+            ctxFlow.fillRect(knobX, cY - 19, 22, 38);
+            ctxFlow.strokeRect(knobX, cY - 19, 22, 38);
+        }
+
+        class Particle {
+            constructor() { this.reset(); }
+            reset() {
+                this.state = 'entering';
+                this.isCold = Math.random() < window.targetMu;
+                this.x = inX + (Math.random() * inW - inW/2) * 0.7;
+                this.y = cY + R + 30;
+                this.vx = 0; this.vy = -(Math.random() * 1.8 + 1.5);
+                this.phase = Math.random() * Math.PI * 2;
+                const usableL = Math.max(45, hotEndX - inX - 28);
+                this.turnPoint = inX + 26 + Math.random() * usableL;
+                this.radius = Math.random() * 1.5 + 1.3;
+                // Sıcak akışın alt/üst duvar dağılımı (alt çıkışa yakın olanlar daha baskın)
+                this.wallSide = Math.random() < 0.36 ? -1 : 1;
+                // Her parçacık için sabit egzoz kanal ofseti (titreme / sapıtmayı sıfırlar)
+                this.exhOffset = (Math.random() - 0.5) * 9.0;
+                this.radialBias = 0.25 + Math.random() * 0.65;
+            }
+            update(g) {
+                const speed = window.globalSpeedMultiplier * 1.85;
+                const exhTargetX = g.exhX + this.exhOffset;
+
+                if (this.state === 'entering') {
+                    this.y += this.vy * speed;
+                    if (this.y <= cY + R - 4) {
+                        this.state = 'outer_hot';
+                        this.vx = Math.random() * 2.1 + 1.5;
+                    }
+                } else if (this.state === 'outer_hot') {
+                    this.x += this.vx * speed;
+                    const prog = Math.max(0, Math.min(1, (this.x - inX) / Math.max(1, hotEndX - inX)));
+                    const localR = R + g.flareAnim * prog;
+
+                    if (this.isCold) {
+                        this.y = cY + Math.sin(this.x * 0.055 + this.phase) * (localR - 5.5);
+                        const turnLimit = Math.max(inX + 24, Math.min(this.turnPoint, g.coneTipX - 4));
+                        if (this.x >= turnLimit) {
+                            this.state = 'inner_cold';
+                            this.vx = -(Math.random() * 2.6 + 1.9);
+                        }
+                    } else {
+                        // Koni ucuna yaklaştıkça parçacık koni yan yüzeyini takip edip halka aralığa yönelir
+                        const approachX = g.coneTipX - 18;
+                        if (this.x < approachX) {
+                            this.y = cY + Math.sin(this.x * 0.055 + this.phase) * (localR - 5.0);
+                        } else {
+                            const rCone = (this.x > g.coneTipX)
+                                ? Math.min(g.coneBaseR, (this.x - g.coneTipX) * Math.tan(g.effHalfRad))
+                                : 0;
+                            const minR = rCone + 2.6;
+                            const maxR = Math.max(minR, localR - 2.6);
+                            const desiredR = minR + (maxR - minR) * this.radialBias;
+                            const desiredY = cY + this.wallSide * desiredR;
+                            this.y += (desiredY - this.y) * Math.min(0.45, 0.24 * speed);
+                            // Koni yüzeyinin içine girmeyi kesin engelle
+                            if (Math.abs(this.y - cY) < minR) {
+                                this.y = cY + this.wallSide * minR;
+                            }
+                        }
+                        if (this.x >= hotEndX - 1) {
+                            this.state = (this.wallSide > 0) ? 'chamber_hot_bot' : 'chamber_hot_top';
+                            this.vx = Math.random() * 1.4 + 1.3;
+                        }
+                    }
+                } else if (this.state === 'chamber_hot_bot') {
+                    // Alt halka aralıktan sabit hızlı akıcı yayla Ø11 egzoza giriş (yığılma/yavaşlama yok)
+                    const bottomFloorY = cY + g.chR - 3.0;
+                    const dxToExh = exhTargetX - this.x;
+                    const stepX = Math.min(Math.abs(dxToExh), 2.5 * speed) * Math.sign(dxToExh);
+                    this.x += stepX;
+                    this.y += Math.min(bottomFloorY - this.y, 1.5 * speed);
+                    // Koni / kap alt kenarının dışından ak
+                    const coneYHere = (this.x < g.coneBaseX)
+                        ? Math.min(g.coneBaseR, Math.max(0, (this.x - g.coneTipX) * Math.tan(g.effHalfRad)))
+                        : Math.min(g.chR - 5, g.R_right - 1);
+                    if (this.y < cY + coneYHere + 2.0) {
+                        this.y = Math.min(bottomFloorY, cY + coneYHere + 2.0);
+                    }
+                    if (this.x > g.chEndX - 4) this.x = g.chEndX - 4;
+                    if (Math.abs(exhTargetX - this.x) < 4.5 && this.y >= bottomFloorY - 5.0) {
+                        this.state = 'exhaust_hot';
+                        this.vy = Math.random() * 1.6 + 3.2;
+                    }
+                } else if (this.state === 'chamber_hot_top') {
+                    // Üst halka aralıktan sabit hızla üst hazneye çıkıp valf arkasından inişe geç (yığılma yok)
+                    const topCeilY = cY - g.chR + 3.2;
+                    const dxToExh = exhTargetX - this.x;
+                    this.x += Math.min(Math.abs(dxToExh), 2.6 * speed) * Math.sign(dxToExh);
+                    this.y += (topCeilY - this.y) * 0.30;
+                    if (Math.abs(exhTargetX - this.x) < 3.5) {
+                        this.state = 'chamber_wrap';
+                        this.vy = Math.random() * 1.4 + 2.8;
+                    }
+                } else if (this.state === 'chamber_wrap') {
+                    // Silindirik hazne duvarı boyunca valf arkasından hızlıca aşağı süzülme
+                    this.x += (exhTargetX - this.x) * 0.30;
+                    this.y += this.vy * speed;
+                    if (this.y >= cY + g.chR - 3.5) {
+                        this.state = 'exhaust_hot';
+                        this.vy = Math.random() * 1.6 + 3.2;
+                    }
+                } else if (this.state === 'exhaust_hot') {
+                    this.x += (exhTargetX - this.x) * 0.28;
+                    // Egzoz borusu duvarları içinde tut
+                    this.x = Math.max(g.exhX - g.exhHalfW + 2.0, Math.min(g.exhX + g.exhHalfW - 2.0, this.x));
+                    this.y += this.vy * speed;
+                    if (this.y > cH + 3) this.reset();
+                } else if (this.state === 'inner_cold') {
+                    this.x += this.vx * speed;
+                    const coreR = Math.min(8.5, g.throatR * 0.76);
+                    this.y = cY + Math.sin(this.x * 0.12 + this.phase) * coreR;
+                    if (this.x < 4) this.reset();
+                }
+            }
+            draw() {
+                ctxFlow.beginPath();
+                ctxFlow.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                if (this.state === 'entering') {
+                    ctxFlow.fillStyle = 'rgba(148, 163, 184, 0.85)';
+                } else if (this.state === 'outer_hot') {
+                    const red = Math.round(Math.min(255, Math.max(140, 155 + window.simDeltaTh * 2.3)));
+                    ctxFlow.fillStyle = this.isCold ? 'rgba(192, 132, 252, 0.76)' : `rgba(${red}, 60, 60, 0.88)`;
+                } else if (this.state === 'chamber_wrap') {
+                    const red = Math.round(Math.min(255, Math.max(170, 185 + window.simDeltaTh * 1.8)));
+                    ctxFlow.fillStyle = `rgba(${red}, 55, 55, 0.42)`;
+                } else if (this.state === 'chamber_hot_bot' || this.state === 'chamber_hot_top' || this.state === 'exhaust_hot') {
+                    const red = Math.round(Math.min(255, Math.max(180, 195 + window.simDeltaTh * 2.0)));
+                    ctxFlow.fillStyle = `rgba(${red}, 52, 52, 0.95)`;
+                    ctxFlow.shadowBlur = 3; ctxFlow.shadowColor = `rgba(${red}, 50, 50, 0.55)`;
+                } else {
+                    const blue = Math.round(Math.min(255, Math.max(175, 190 + window.simDeltaTc * 1.8)));
+                    ctxFlow.fillStyle = `rgba(30, 218, ${blue}, 0.94)`;
+                    ctxFlow.shadowBlur = 9; ctxFlow.shadowColor = `rgba(30, 218, ${blue}, 0.75)`;
+                }
+                ctxFlow.fill(); ctxFlow.shadowBlur = 0;
+            }
+        }
+
+        function initParticles() { particles = []; for (let i = 0; i < 150; i++) particles.push(new Particle()); }
+        function animateFlow() {
+            ctxFlow.fillStyle = 'rgba(0, 0, 0, 0.36)';
+            ctxFlow.fillRect(0, 0, cW, cH);
+            const g = getFlowGeom();
+            drawFlowHousing(g);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update(g);
+                particles[i].draw();
+            }
+            drawFlowValve(g);
+            requestAnimationFrame(animateFlow);
+        }
+
+        // GRAFİK MOTORU
+        let thermoChart;
+        function initChart() {
+            const ctx = document.getElementById('thermoChart').getContext('2d');
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Segoe UI';
+            thermoChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Simülasyon Eğrisi',
+                            data: [],
+                            borderColor: '#00e5ff',
+                            backgroundColor: 'rgba(0, 229, 255, 0.1)',
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.2,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Aktif Çalışma Noktası',
+                            data: [],
+                            type: 'scatter',
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            pointBackgroundColor: '#00e5ff',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        },
+                        {
+                            label: 'Deneysel Ölçümler (v1–v3)',
+                            data: [],
+                            type: 'scatter',
+                            pointStyle: 'rectRot',
+                            pointRadius: 7,
+                            pointHoverRadius: 9,
+                            pointBackgroundColor: '#fbbf24',
+                            pointBorderColor: '#000',
+                            pointBorderWidth: 1.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear', min: 0.05, max: 0.95,
+                            title: { display: true, text: 'Soğuk Kesir (μ)', color: '#cbd5e1', font: { size: 11 } },
+                            grid: { color: '#1f1f2b' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Sıcaklık (°C)', color: '#cbd5e1', font: { size: 11 } },
+                            grid: { color: '#1f1f2b' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    let raw = ctx.raw;
+                                    let unit = (window.chartMode === 'qc') ? ' W' : (window.chartMode === 'dt' ? ' K' : ' °C');
+                                    let valStr = (window.chartMode === 'qc') ? raw.y.toFixed(0) : raw.y.toFixed(1);
+                                    if (raw.label) return `${raw.label}: ${valStr}${unit} (μ=${raw.x.toFixed(2)})`;
+                                    return `${ctx.dataset.label}: ${valStr}${unit} (μ=${raw.x.toFixed(2)})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ÇEKİRDEK FİZİK MOTORU (A1 VE D1 DOĞRUDAN GİRDİ, A1/A OTOMATİK)
+        function computePoint(params, muVal) {
+            const { gas, mat, mfg, Ti_C, Pi_abs, Pc_abs, A1_mm2, D, dc_ratio, N, LD, beta, eps_um, theta, genType, dryAir, insulated } = params;
+            const k = gas.k, R = gas.R, cp = gas.cp;
+            const Ti = Ti_C + 273.15;
+
+            const PR = Pi_abs / Pc_abs;
+            const A_bore_mm2 = Math.PI * D * D / 4.0;
+            const a1a = A1_mm2 / A_bore_mm2;
+            const A1 = A1_mm2 * 1e-6;
+
+            const Ac_mm2 = Math.PI * Math.pow(dc_ratio * D, 2) / 4.0;
+
+            // Nozul çıkışındaki yerel dış girdap çeper basıncı (P_wall — A1/A büyüdükçe yükselir)
+            const wallFactor = Math.min(0.92, 0.10 + 0.20 * muVal + 0.55 * Math.pow(Math.max(0, a1a), 1.15));
+            const P_wall = Pc_abs + wallFactor * Math.max(0, Pi_abs - Pc_abs);
+            const pr_nozzle = Math.min(0.995, P_wall / Pi_abs);
+            const crit_pr = Math.pow(2.0 / (k + 1.0), k / (k - 1.0));
+
+            const Cd = mfg.Cd * (genType === 'B' ? 1.03 : 0.97);
+
+            let choked = false, M_exit = 0, V_exit = 0, mdot = 0;
+            if (pr_nozzle <= crit_pr) {
+                choked = true;
+                M_exit = 1.0;
+                const T_star = Ti * (2.0 / (k + 1.0));
+                V_exit = Math.sqrt(k * R * T_star);
+                mdot = Cd * A1 * (Pi_abs * 1e5) * Math.sqrt(k / (R * Ti)) * Math.pow(2.0 / (k + 1.0), (k + 1.0) / (2.0 * (k - 1.0)));
+            } else {
+                choked = false;
+                M_exit = Math.sqrt(Math.max(0, (2.0 / (k - 1.0)) * (Math.pow(pr_nozzle, -(k - 1.0) / k) - 1.0)));
+                const T_exit = Ti / (1.0 + 0.5 * (k - 1.0) * M_exit * M_exit);
+                V_exit = M_exit * Math.sqrt(k * R * T_exit);
+                const term = Math.max(0, Math.pow(pr_nozzle, 2.0 / k) - Math.pow(pr_nozzle, (k + 1.0) / k));
+                mdot = Cd * A1 * (Pi_abs * 1e5) * Math.sqrt((2.0 * k / (R * Ti * (k - 1.0))) * term);
+            }
+
+            const dT_is = Ti * (1.0 - Math.pow(Pc_abs / Pi_abs, (k - 1.0) / k));
+
+            const opt_LD = Math.max(12.0, 19.0 - 2.2 * Math.min(3.0, beta));
+            const D2_ratio = 1.0 + 2.0 * LD * Math.tan((beta / 2.0) * Math.PI / 180.0);
+            let f_len_base = 1.0;
+            if (LD < opt_LD) {
+                f_len_base = Math.max(0.55, 1.0 - 0.0022 * Math.pow(opt_LD - LD, 2));
+            } else {
+                const excess_LD = LD - opt_LD;
+                const k_excess = 0.00025 + 0.00045 * Math.min(4.0, beta);
+                f_len_base = Math.max(0.65, Math.exp(-k_excess * excess_LD * excess_LD));
+            }
+            const over_exp = Math.max(0.0, D2_ratio - 1.52);
+            const f_over_exp = Math.exp(-0.55 * Math.pow(over_exp, 1.6));
+            const f_LD = Math.max(0.55, f_len_base * f_over_exp);
+
+            const f_N = 1.0 - 0.015 * Math.abs(N - 6);
+            const f_D = (D >= 7.0) ? 1.0 : Math.max(0.70, 1.0 - 0.05 * Math.pow(7.0 - D, 1.5));
+
+            const opt_dc = Math.max(0.40, Math.min(0.56, 0.38 + 0.24 * muVal));
+            const f_dc = Math.max(0.25, 1.0 - 4.2 * Math.pow(dc_ratio - opt_dc, 2));
+
+            // Literatür kalibreli A1/A modeli:
+            // - Maks. Sıcaklık Ayrışması & Verim (Soni & Thomson 1975, Westley 1955, Takahama 1965):
+            //   opt_a1a_T = 0.085 + 0.18/PR (~0.11 @ 6-7 bar, ~0.145 @ 2 bar)
+            // - Maks. Soğutma Gücü (Q̇c = μ·ṁ·cp·ΔTc): ṁ ∝ A1 artışı ΔTc azalışını ~0.20-0.23'e kadar yener
+            const opt_a1a_T = Math.max(0.085, Math.min(0.16, 0.085 + 0.18 / PR));
+            const opt_a1a_Q = Math.min(0.24, opt_a1a_T * 1.95);
+            const log_r = Math.log(Math.max(0.005, a1a) / opt_a1a_T);
+            const f_a1a = (log_r < 0)
+                ? Math.max(0.30, Math.exp(-0.42 * Math.pow(Math.abs(log_r), 2.1)))
+                : Math.max(0.15, Math.exp(-0.46 * Math.pow(log_r, 2.35)));
+
+            // Soğuk orifis yükleme / geri basınç kaybı (λc = μ · A1 / Ac):
+            // Yüksek μ'de büyük A1 küçük soğuk orifise (Ac) basıldığında çekirdek basıncı şişer
+            const lambda_c = muVal * (A1_mm2 / Math.max(0.1, Ac_mm2));
+            const f_orif_choke = (lambda_c <= 0.45)
+                ? 1.0
+                : Math.max(0.55, Math.exp(-1.15 * Math.pow(lambda_c - 0.45, 1.6)));
+
+            const f_cone = (beta <= 2.5)
+                ? 1.0 + 0.07 * Math.sin((beta / 2.5) * (Math.PI / 2.0))
+                : 0.55 + 0.52 * Math.exp(-0.22 * Math.pow(beta - 2.5, 2));
+
+            const rel_rough = (eps_um / 1000.0) / D;
+            const f_eps = Math.max(0.75, 1.0 - 18.0 * rel_rough);
+            const f_theta = Math.max(0.82, 1.0 - 0.00012 * Math.pow(theta - 38.0, 2));
+            const f_k = 1.0 - 0.12 * (mat.k / (mat.k + 35.0));
+
+            const f_air = dryAir ? 1.0 : 0.87;
+            const f_gen = (genType === 'A') ? 0.94 : 1.00;
+            const f_mach = choked ? 1.0 : (0.55 + 0.45 * M_exit * M_exit);
+
+            // Dış boru yalıtımı (YALITIMLI seçiliyken dış ortam ısı alışverişini azaltır)
+            const f_ins = insulated ? (1.06 + 0.06 / (1.0 + mat.k / 20.0)) : 1.0;
+
+            const geo_eff = f_LD * f_N * f_D * f_dc * f_a1a * f_orif_choke * f_cone * f_eps * f_theta * f_k * mfg.f_mfg * mfg.f_seal * f_air * f_gen * f_mach * f_ins;
+
+            const muPeak = 0.26;
+            const shapeMax = Math.pow(muPeak, 0.45) * Math.pow(1.0 - muPeak, 1.28);
+            const normShape = (Math.pow(muVal, 0.45) * Math.pow(1.0 - muVal, 1.28)) / shapeMax;
+
+            const dTc = dT_is * 0.445 * geo_eff * normShape;
+            const Tc = Ti - dTc;
+            const dTh = (muVal / (1.0 - muVal)) * dTc;
+            const Th = Ti + dTh;
+            const Qc = muVal * mdot * cp * dTc;
+
+            const dSc = cp * Math.log(Tc / Ti) - R * Math.log(Pc_abs / Pi_abs);
+            const dSh = cp * Math.log(Th / Ti) - R * Math.log(Pc_abs / Pi_abs);
+            const ds_tot = muVal * dSc + (1.0 - muVal) * dSh;
+
+            const w_iso = mdot * R * Ti * Math.log(Pi_abs / Pc_abs);
+            const cop = (w_iso > 0) ? (Qc / w_iso) : 0;
+
+            return {
+                Tc_C: Tc - 273.15, Th_C: Th - 273.15, dTc, dTh, dT_tot: dTc + dTh,
+                dT_is, Qc, mdot, choked, M_exit, V_exit, P_wall, Cd,
+                A_bore_mm2, a1a, opt_a1a: opt_a1a_T, opt_a1a_T, opt_a1a_Q, opt_dc, opt_LD, ds_tot, cop,
+                isenEff: (dT_is > 0 ? (dTc / dT_is) * 100 : 0)
+            };
+        }
+
+        function updateSimulation() {
+            const gas = gasProps[document.getElementById('val-gas').value];
+            const dryAir = (document.getElementById('val-air-quality').value === 'dry');
+            const isTankInf = document.getElementById('chk-tank-inf').checked;
+            let V_tank = parseFloat(document.getElementById('num-tank').value);
+            if (isNaN(V_tank) || V_tank < 1) V_tank = 50;
+            const P_start = parseFloat(document.getElementById('val-tank-pstart').value);
+            const leakPct = parseFloat(document.getElementById('val-leak').value);
+
+            const mat = materialProps[document.getElementById('val-material').value];
+            const mfg = mfgProfiles[mat.mfg];
+
+            const Ti_C = parseFloat(document.getElementById('slider-ti').value);
+            const Pi_gauge = parseFloat(document.getElementById('slider-pressure').value);
+            let Pc_abs = parseFloat(document.getElementById('slider-pout').value);
+            const Pi_abs = Pi_gauge + 1.013;
+
+            if (Pc_abs >= Pi_abs - 0.15) {
+                Pc_abs = Math.max(1.01, Pi_abs - 0.2);
+                document.getElementById('slider-pout').value = Pc_abs.toFixed(2);
+            }
+            document.getElementById('val-pressure').innerText = Pi_gauge.toFixed(1) + ' bar(g)';
+            document.getElementById('val-pi-abs').innerText = `[Mutlak: ${Pi_abs.toFixed(2)} bar]`;
+            document.getElementById('val-pout').innerText = Pc_abs.toFixed(2) + ' bar';
+
+            const A1_mm2 = parseFloat(document.getElementById('slider-a1').value);
+            const D = parseFloat(document.getElementById('slider-dia').value);
+            const N = parseFloat(document.getElementById('slider-nozzle').value);
+            const dc_ratio = parseFloat(document.getElementById('slider-dc').value);
+            const LD = parseFloat(document.getElementById('slider-ld').value);
+            const mu = parseFloat(document.getElementById('slider-mu').value);
+            const beta = parseFloat(document.getElementById('slider-cone').value);
+            const theta = parseFloat(document.getElementById('slider-angle').value);
+            const eps_um = parseFloat(document.getElementById('slider-roughness').value);
+            const nozzleShape = document.getElementById('val-nozzle-shape').value;
+            const genType = document.getElementById('val-gen-type').value;
+            const insulated = document.getElementById('chk-insulation').checked;
+
+            const insBadge = document.getElementById('val-insul-badge');
+            if (insulated) {
+                insBadge.innerText = 'AÇIK';
+                insBadge.style.color = '#fbbf24';
+                insBadge.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+                insBadge.style.background = 'rgba(251, 191, 36, 0.14)';
+            } else {
+                insBadge.innerText = 'KAPALI';
+                insBadge.style.color = '#94a3b8';
+                insBadge.style.borderColor = '#334155';
+                insBadge.style.background = 'rgba(148, 163, 184, 0.08)';
+            }
+
+            document.getElementById('val-a1').innerText = A1_mm2.toFixed(1) + ' mm²';
+            document.getElementById('val-dia').innerText = D.toFixed(1) + ' mm';
+
+            const params = { gas, mat, mfg, Ti_C, Pi_abs, Pc_abs, A1_mm2, D, dc_ratio, N, LD, beta, eps_um, theta, genType, dryAir, insulated };
+            const res = computePoint(params, mu);
+
+            // A1 -> D1 Domino Optimumları (Aktif grafik moduna göre: Sıcaklık ~0.11 vs Güç ~0.22)
+            const activeOptA1A = (window.chartMode === 'qc') ? res.opt_a1a_Q : res.opt_a1a_T;
+            const D_opt_for_A1 = Math.sqrt((4.0 * A1_mm2) / (Math.PI * activeOptA1A));
+            const A1_opt_for_D = activeOptA1A * res.A_bore_mm2;
+            const optTag = (window.chartMode === 'qc') ? 'Güç Opt' : 'ΔT Opt';
+            document.getElementById('val-opt-dia').innerText = `[${optTag}: ${D_opt_for_A1.toFixed(1)} mm]`;
+
+            // Otomatik A1/A Oranı Kartı
+            document.getElementById('val-auto-a1a').innerText = res.a1a.toFixed(3);
+            document.getElementById('val-westley-ref').innerText = `${res.opt_a1a_T.toFixed(2)} / ${res.opt_a1a_Q.toFixed(2)}`;
+            document.getElementById('val-bore-area').innerText = res.A_bore_mm2.toFixed(1) + ' mm²';
+
+            const pillEl = document.getElementById('pill-a1a');
+            if (res.a1a < 0.07) {
+                pillEl.className = 'ratio-pill pill-warn';
+                pillEl.innerText = 'ÇOK DAR (<0.07)';
+            } else if (res.a1a <= 0.145) {
+                pillEl.className = 'ratio-pill pill-ok';
+                pillEl.innerText = 'MAKS. SICAKLIK (ΔT)';
+            } else if (res.a1a <= 0.24) {
+                pillEl.className = 'ratio-pill pill-ok';
+                pillEl.innerText = 'MAKS. GÜÇ (WATT)';
+            } else if (res.a1a <= 0.32) {
+                pillEl.className = 'ratio-pill pill-warn';
+                pillEl.innerText = 'YÜKSEK (>0.24)';
+            } else {
+                pillEl.className = 'ratio-pill pill-bad';
+                pillEl.innerText = 'BOĞULMA RİSKİ!';
+            }
+
+            // Tekil Kanal ve Moment Kolu
+            const A_tek = A1_mm2 / N;
+            let dimStr = '', rN = 0;
+            if (nozzleShape === 'rect') {
+                const w = (D <= 12) ? 1.0 : Math.max(1.0, +(D * 0.11).toFixed(1));
+                const h = A_tek / w;
+                dimStr = `${w.toFixed(1)}×${h.toFixed(2)} mm`;
+                rN = Math.max(0.5, (D - w) / 2);
+            } else {
+                const d_in = Math.sqrt((4 * A_tek) / Math.PI);
+                dimStr = `Ø${d_in.toFixed(2)} mm`;
+                rN = Math.max(0.5, (D - d_in) / 2);
+            }
+            document.getElementById('val-calc-dim').innerText = dimStr;
+            document.getElementById('val-calc-rn').innerText = rN.toFixed(2) + ' mm';
+
+            // Etiket ve Optimum İşaretçileri
+            const dc_mm = dc_ratio * D;
+            const real_L = LD * D;
+            const D2_mm = D + 2 * real_L * Math.tan((beta / 2) * Math.PI / 180);
+
+            document.getElementById('val-dc').innerText = `${dc_ratio.toFixed(2)} (${dc_mm.toFixed(2)} mm)`;
+            document.getElementById('val-opt-dc').innerText = `[Opt: ${res.opt_dc.toFixed(2)}]`;
+            document.getElementById('val-ld').innerText = `${LD} (${real_L.toFixed(0)} mm)`;
+
+            const modeOptMu = (window.chartMode === 'th') ? 0.80 : (window.chartMode === 'qc' ? 0.58 : 0.26);
+            setOptimumMarker('opt-a1', 2.0, 60.0, A1_opt_for_D);
+            setOptimumMarker('opt-dia', 5.0, 30.0, D_opt_for_A1);
+            setOptimumMarker('opt-nozzle', 2, 8, 6);
+            setOptimumMarker('opt-dc', 0.25, 0.75, res.opt_dc);
+            setOptimumMarker('opt-ld', 8, 45, res.opt_LD);
+            setOptimumMarker('opt-mu', 0.05, 0.95, modeOptMu);
+            setOptimumMarker('opt-cone', 0.0, 6.0, 2.0);
+            setOptimumMarker('opt-angle', 15, 90, 35);
+            setOptimumMarker('opt-roughness', 0.1, 50.0, mat.eps);
+
+            const coneEl = document.getElementById('val-cone-state');
+            if (beta === 0) { coneEl.innerText = '[Silindirik]'; coneEl.style.color = '#94a3b8'; }
+            else if (beta <= 3.0) { coneEl.innerText = '[İdeal Iraksak]'; coneEl.style.color = '#4ade80'; }
+            else { coneEl.innerText = '[⚠️ Akış Ayrılması]'; coneEl.style.color = '#f87171'; }
+
+            // Telemetri Şeridi
+            const fad_nozzle = (res.mdot / gas.rhoAtm) * 60000.0;
+            const fad_total = fad_nozzle * (1 + leakPct / 100.0);
+
+            document.getElementById('tele-vel').innerText = res.V_exit.toFixed(0) + ' m/s';
+            const machEl = document.getElementById('tele-mach');
+            const hdrBadge = document.getElementById('hdr-regime-badge');
+            if (res.choked) {
+                machEl.innerText = 'M = 1.00 (Boğulmuş)';
+                machEl.className = 'tele-sub tele-ok';
+                hdrBadge.innerText = 'BOĞULMUŞ AKIŞ (M=1.00)';
+                hdrBadge.style.color = '#4ade80';
+                hdrBadge.style.borderColor = '#4ade8066';
+            } else {
+                machEl.innerText = `M = ${res.M_exit.toFixed(2)} (Ses Altı!)`;
+                machEl.className = 'tele-sub tele-warn';
+                hdrBadge.innerText = `SES ALTI (M=${res.M_exit.toFixed(2)})`;
+                hdrBadge.style.color = '#fbbf24';
+                hdrBadge.style.borderColor = '#fbbf2466';
+            }
+
+            document.getElementById('tele-fad').innerText = fad_total.toFixed(0) + ' L/dk';
+            document.getElementById('tele-pwall').innerText = `P_çeper: ${res.P_wall.toFixed(2)} bar`;
+
+            const d2El = document.getElementById('tele-d2');
+            const d2Sub = document.getElementById('tele-d2-sub');
+            const areaRatio = Math.pow(D2_mm / D, 2);
+            d2El.innerText = D2_mm.toFixed(1) + ' mm';
+            if (beta === 0) {
+                d2Sub.innerText = 'Silindirik (1.00×)'; d2Sub.className = 'tele-sub';
+            } else if (D <= 10 && D2_mm > 14.2) {
+                d2Sub.innerText = `⚠️ O-ring aşımı (${areaRatio.toFixed(1)}×)`; d2Sub.className = 'tele-sub tele-warn';
+            } else {
+                d2Sub.innerText = `Alan: ${areaRatio.toFixed(2)}×`; d2Sub.className = 'tele-sub tele-ok';
+            }
+
+            // Kompresör Sabit Basınç Süresi (Ayarlanabilir Tank Hacmi ile)
+            const timeEl = document.getElementById('tele-time');
+            const tankSubEl = document.getElementById('tele-tank-sub');
+            const alertBox = document.getElementById('tank-alert-box');
+            if (isTankInf) {
+                timeEl.innerText = '∞ Sürekli';
+                timeEl.className = 'tele-val tele-ok';
+                tankSubEl.innerText = 'Sürekli Hat';
+                alertBox.className = 'tank-alert';
+            } else {
+                // Tipik pistonlu kompresör motor takviyesi hacme bağlı ölçeklenir (~120 L/dk @24L, ~160 L/dk @50L, ~370 L/dk @200L)
+                const motorSupplyLpm = 85.0 + 1.45 * V_tank;
+                const dP_avail = P_start - Pi_gauge;
+                if (dP_avail <= 0.1) {
+                    timeEl.innerText = '0 sn';
+                    timeEl.className = 'tele-val tele-bad';
+                    tankSubEl.innerText = `${V_tank} L (Reg. ≥ ${P_start} bar)`;
+                    alertBox.className = 'tank-alert show status-warn';
+                    alertBox.innerText = `⚠️ Regülatör basıncı tank başlangıç basıncından (${P_start} bar) küçük olmalı!`;
+                } else {
+                    const freeAirAvail = V_tank * dP_avail;
+                    const netDrawLps = (fad_total - motorSupplyLpm) / 60.0;
+                    if (netDrawLps <= 0) {
+                        timeEl.innerText = '∞ Sürekli';
+                        timeEl.className = 'tele-val tele-ok';
+                        tankSubEl.innerText = `${V_tank} L (motor yetişir)`;
+                        alertBox.className = 'tank-alert';
+                    } else {
+                        const sec = freeAirAvail / netDrawLps;
+                        timeEl.innerText = (sec >= 120) ? (sec / 60).toFixed(1) + ' dk' : sec.toFixed(0) + ' sn';
+                        tankSubEl.innerText = `${V_tank} L (${P_start}→${Pi_gauge.toFixed(1)} bar)`;
+                        if (sec < 15) {
+                            timeEl.className = 'tele-val tele-bad';
+                            alertBox.className = 'tank-alert show status-warn';
+                            alertBox.innerText = `⚠️ ${V_tank} L tank ${sec.toFixed(0)} sn'de düşüyor (termokupl 15-20 sn ister)! A₁'i küçültün veya kaçağı kesin.`;
+                        } else if (sec < 30) {
+                            timeEl.className = 'tele-val tele-warn';
+                            alertBox.className = 'tank-alert show';
+                            alertBox.style.background = 'rgba(251,191,36,0.12)';
+                            alertBox.style.color = '#fbbf24';
+                            alertBox.style.border = '1px solid rgba(251,191,36,0.35)';
+                            alertBox.innerText = `⏱️ Sabit basınç süresi ${sec.toFixed(0)} sn — tek nokta kararlı ölçüm için sınırda.`;
+                        } else {
+                            timeEl.className = 'tele-val tele-ok';
+                            alertBox.className = 'tank-alert';
+                        }
+                    }
+                }
+            }
+
+            // SVG & Animasyon
+            window.simTc = res.Tc_C;
+            window.simTh = res.Th_C;
+            window.simDeltaTc = res.dTc;
+            window.simDeltaTh = res.dTh;
+            window.simConeAngle = beta;
+            window.simValveAngle = theta;
+            window.simDcRatio = dc_ratio;
+            window.isInsulated = insulated;
+            window.targetMu = mu;
+            window.globalSpeedMultiplier = Math.max(0.5, Pi_abs / 5.5);
+            document.getElementById('anim-inlet-lbl').innerText = `↑ Halka C · ${N}N (${A1_mm2.toFixed(1)} mm²)`;
+            document.getElementById('anim-cold-lbl').innerText = `← Soğuk Orifis (${dc_ratio.toFixed(2)}D)`;
+            document.getElementById('cad-orifice-lbl').textContent = `${dc_ratio.toFixed(2)}D Orifis`;
+
+            updateSVGGeometry(D, LD, dc_ratio, beta, theta, D2_mm, mu, insulated);
+            updateMaterialCard(mat, mfg, Pi_gauge, res.Tc_C, res.Th_C);
+
+            // Sağ Panel Kartları
+            const coldHue = Math.min(230, Math.max(185, 185 + res.dTc * 1.1));
+            const hotHue = Math.max(0, Math.min(45, 45 - res.dTh * 0.8));
+            const tcText = formatTemp(res.Tc_C, 1) + ' °C';
+            const thText = formatTemp(res.Th_C, 1) + ' °C';
+
+            document.getElementById('out-tc').innerText = tcText;
+            document.getElementById('out-tc').style.color = `hsl(${coldHue}, 100%, 58%)`;
+            document.getElementById('out-dtc').innerText = `ΔTc: −${res.dTc.toFixed(1)} K`;
+            document.getElementById('cad-val-tc').textContent = tcText;
+            document.getElementById('cad-val-tc').style.fill = `hsl(${coldHue}, 100%, 58%)`;
+
+            document.getElementById('out-th').innerText = thText;
+            document.getElementById('out-th').style.color = `hsl(${hotHue}, 100%, 58%)`;
+            document.getElementById('out-dth').innerText = `ΔTh: +${res.dTh.toFixed(1)} K`;
+            document.getElementById('cad-val-th').textContent = thText;
+            document.getElementById('cad-val-th').style.fill = `hsl(${hotHue}, 100%, 58%)`;
+
+            document.getElementById('out-dttot').innerText = res.dT_tot.toFixed(1) + ' K';
+            document.getElementById('out-qc').innerText = res.Qc.toFixed(0) + ' W';
+
+            const mdotGs = res.mdot * 1000;
+            document.getElementById('out-mdot').innerText = mdotGs.toFixed(1) + ' g/s';
+            document.getElementById('out-mdot-c').innerText = `ṁc: ${(mdotGs * mu).toFixed(1)} g/s`;
+            document.getElementById('cad-val-mdot').textContent = `ṁ: ${mdotGs.toFixed(1)} g/s`;
+
+            document.getElementById('out-isen').innerText = `% ${res.isenEff.toFixed(1)}`;
+            document.getElementById('out-dtis').innerText = `ΔTis: ${res.dT_is.toFixed(0)} K`;
+            document.getElementById('out-cop').innerText = res.cop.toFixed(3);
+            document.getElementById('out-entropy').innerText = res.ds_tot.toFixed(1);
+
+            const law2Badge = document.getElementById('hdr-law2-badge');
+            if (res.ds_tot > 0) {
+                law2Badge.innerText = '2. YASA: Δs > 0 ✓';
+                law2Badge.style.color = '#4ade80';
+            } else {
+                law2Badge.innerText = '2. YASA İHLALİ!';
+                law2Badge.style.color = '#f87171';
+            }
+
+            document.getElementById('slider-mu').style.setProperty('--mu-thumb-color', mu < 0.45 ? '#00e5ff' : '#ff3366');
+
+            // Grafik Eğrisi
+            let curveData = [];
+            for (let i = 5; i <= 95; i += 2) {
+                let m = i / 100;
+                let pt = computePoint(params, m);
+                let yVal = (window.chartMode === 'tc') ? pt.Tc_C :
+                           (window.chartMode === 'th') ? pt.Th_C :
+                           (window.chartMode === 'qc') ? pt.Qc : pt.dT_tot;
+                curveData.push({ x: m, y: yVal });
+            }
+
+            const activeY = (window.chartMode === 'tc') ? res.Tc_C :
+                            (window.chartMode === 'th') ? res.Th_C :
+                            (window.chartMode === 'qc') ? res.Qc : res.dT_tot;
+
+            let lineColor = '#00e5ff', fillColor = 'rgba(0,229,255,0.1)', yTitle = 'Soğuk Çıkış Sıcaklığı (°C)';
+            if (window.chartMode === 'th') { lineColor = '#ff3366'; fillColor = 'rgba(255,51,102,0.1)'; yTitle = 'Sıcak Çıkış Sıcaklığı (°C)'; }
+            else if (window.chartMode === 'qc') { lineColor = '#4ade80'; fillColor = 'rgba(74,222,128,0.1)'; yTitle = 'Soğutma Kapasitesi (W)'; }
+            else if (window.chartMode === 'dt') { lineColor = '#fbbf24'; fillColor = 'rgba(251,191,36,0.1)'; yTitle = 'Toplam Ayrışma Th − Tc (K)'; }
+
+            let expDataset = [];
+            let expColors = [];
+            if (document.getElementById('chk-exp').checked) {
+                expPoints.forEach(ep => {
+                    let ey = ep[window.chartMode];
+                    if (ey !== null && ey !== undefined) {
+                        expDataset.push({ x: ep.mu, y: ey, label: ep.name });
+                        expColors.push(ep.insulated ? '#4ade80' : '#fbbf24');
+                    }
+                });
+            }
+
+            thermoChart.data.datasets[0].data = curveData;
+            thermoChart.data.datasets[0].borderColor = lineColor;
+            thermoChart.data.datasets[0].backgroundColor = fillColor;
+            thermoChart.data.datasets[1].data = [{ x: mu, y: activeY, label: 'Mevcut Tasarım' }];
+            thermoChart.data.datasets[1].pointBackgroundColor = lineColor;
+            thermoChart.data.datasets[2].data = expDataset;
+            thermoChart.data.datasets[2].pointBackgroundColor = expColors;
+            thermoChart.options.scales.y.title.text = yTitle;
+            thermoChart.update('none');
+        }
+
+        function loadRingPreset(areaMm2, ver = 'v3') {
+            clearPresetHighlight();
+            const activeKey = (ver === 'v2') ? 'v2' : String(areaMm2);
+            const btnEl = document.getElementById('btn-pre-' + activeKey);
+            if (btnEl) btnEl.className = 'q-btn active';
+
+            document.getElementById('val-gas').value = 'air';
+            document.getElementById('val-air-quality').value = 'dry';
+            document.getElementById('chk-tank-inf').checked = true;
+            document.getElementById('slider-tank').disabled = true;
+            document.getElementById('num-tank').disabled = true;
+            document.getElementById('val-tank-pstart').disabled = true;
+            document.getElementById('val-leak').value = '0';
+
+            document.getElementById('slider-ti').value = 19;
+            document.getElementById('val-ti').innerText = '19 °C';
+            document.getElementById('slider-pressure').value = 6.1;
+            document.getElementById('slider-pout').value = 1.01;
+            document.getElementById('slider-a1').value = areaMm2;
+            document.getElementById('slider-dia').value = 9.0;
+            document.getElementById('val-nozzle-shape').value = 'rect';
+            document.getElementById('val-gen-type').value = 'B';
+            document.getElementById('slider-mu').value = 0.26;
+            document.getElementById('val-mu').innerText = '0.26';
+
+            if (ver === 'v2') {
+                document.getElementById('val-material').value = 'pla';
+                document.getElementById('slider-nozzle').value = 4;
+                document.getElementById('val-nozzle').innerText = '4';
+                document.getElementById('slider-dc').value = 0.40;
+                document.getElementById('slider-ld').value = 18;
+                document.getElementById('slider-cone').value = 0.0;
+                document.getElementById('val-cone').innerText = '0.0°';
+                document.getElementById('slider-angle').value = 45;
+                document.getElementById('val-angle').innerText = '45°';
+                document.getElementById('slider-roughness').value = 10.0;
+                document.getElementById('val-roughness').innerText = '10.0 μm';
+            } else {
+                // Güncel v3 Konik Tasarım: 6N, 2° konik, L/D=15, 0.5D düz orifis, 40° valf C
+                document.getElementById('val-material').value = 'abscf';
+                document.getElementById('slider-nozzle').value = 6;
+                document.getElementById('val-nozzle').innerText = '6';
+                document.getElementById('slider-dc').value = 0.50;
+                document.getElementById('slider-ld').value = 15;
+                document.getElementById('slider-cone').value = 2.0;
+                document.getElementById('val-cone').innerText = '2.0°';
+                document.getElementById('slider-angle').value = 40;
+                document.getElementById('val-angle').innerText = '40°';
+                document.getElementById('slider-roughness').value = 15.0;
+                document.getElementById('val-roughness').innerText = '15.0 μm';
+            }
+
+            updateSimulation();
+        }
+
+        function applyGoalMode(mode) {
+            if (mode === 'tc') {
+                document.getElementById('slider-mu').value = 0.26;
+                document.getElementById('val-mu').innerText = '0.26';
+                document.getElementById('slider-dc').value = 0.44;
+            } else if (mode === 'th') {
+                document.getElementById('slider-mu').value = 0.80;
+                document.getElementById('val-mu').innerText = '0.80';
+                document.getElementById('slider-dc').value = 0.55;
+            } else if (mode === 'qc') {
+                document.getElementById('slider-mu').value = 0.58;
+                document.getElementById('val-mu').innerText = '0.58';
+                document.getElementById('slider-dc').value = 0.52;
+            }
+            setChartMode(mode);
+        }
+
+        function toggleSection(num) {
+            const hdr = document.getElementById('sec-hdr-' + num);
+            const body = document.getElementById('sec-body-' + num);
+            if (!hdr || !body) return;
+            hdr.classList.toggle('collapsed');
+            body.classList.toggle('collapsed');
+        }
+
+        function initValveDrag() {
+            const valveEl = document.getElementById('cad-valve');
+            if (!valveEl) return;
+            let dragging = false, startClientX = 0, startMu = 0.26;
+            valveEl.addEventListener('pointerdown', e => {
+                dragging = true;
+                startClientX = e.clientX;
+                startMu = parseFloat(document.getElementById('slider-mu').value);
+                valveEl.setPointerCapture(e.pointerId);
+                e.preventDefault();
+            });
+            window.addEventListener('pointermove', e => {
+                if (!dragging) return;
+                const dx = e.clientX - startClientX;
+                const newMu = Math.max(0.05, Math.min(0.95, startMu - dx * 0.006));
+                document.getElementById('slider-mu').value = newMu.toFixed(2);
+                document.getElementById('val-mu').innerText = newMu.toFixed(2);
+                updateSimulation();
+            });
+            window.addEventListener('pointerup', () => { dragging = false; });
+        }
+
+        window.onload = function() {
+            resizeCanvas();
+            initParticles();
+            animateFlow();
+            initChart();
+            initValveDrag();
+            loadRingPreset(12, 'v3');
+        };
+    </script>
+</body>
+</html>
